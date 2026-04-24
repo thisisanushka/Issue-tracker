@@ -1,0 +1,22 @@
+repos:
+  # Ruff — Python lint
+  - repo: https://github.com/astral-sh/ruff-pre-commit
+    rev: v0.15.11
+    hooks:
+      - id: ruff
+        name: ruff (lint)
+        args: [--fix]
+        types_or: [python, pyi, jupyter]
+      - id: ruff-format
+        name: ruff (format)
+        types_or: [python, pyi, jupyter]
+
+  # Biome — JS/TS lint
+  - repo: https://github.com/biomejs/pre-commit
+    rev: v0.6.1
+    hooks:
+      - id: biome-check
+        name: biome (lint)
+        additional_dependencies: ["@biomejs/biome@2.4.13"]
+        files: ^frontend/
+        types_or: [javascript, ts, tsx]
