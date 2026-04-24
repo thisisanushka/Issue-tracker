@@ -32,3 +32,16 @@ pnpm dev
 - `src/lib`: Core library wrappers and integrations.
 - `src/utils`: Stateless helper utilities.
 - `src/assets`: Static local assets used by the app.
+
+#### Folder structure -> MUST FOLLOW
+```
+root/src
+├───app
+├───assets
+├───components
+├───hooks
+├───lib
+├───pages
+├───store
+└───utils
+```

@@ -1,43 +1,17 @@
 version: "3.9"
 
 services:
-  user_service:
-    image: postgres:16
-    container_name: user_service
+  postgres_db:
+    image: postgres:16-alpine
+    container_name: postgres_db
     environment:
-      POSTGRES_USER: user
-      POSTGRES_PASSWORD: user
-      POSTGRES_DB: user_db
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+      POSTGRES_DB: postgres_db
     ports:
       - "5432:5432"
     volumes:
-      - user_service_data:/var/lib/postgresql/data
-
-  project_service:
-    image: postgres:16
-    container_name: project_service
-    environment:
-      POSTGRES_USER: project
-      POSTGRES_PASSWORD: project
-      POSTGRES_DB: project_db
-    ports:
-      - "5433:5432"
-    volumes:
-      - project_service_data:/var/lib/postgresql/data
-
-  notification_service:
-    image: postgres:16
-    container_name: notification_service
-    environment:
-      POSTGRES_USER: notification
-      POSTGRES_PASSWORD: notification
-      POSTGRES_DB: notification_db
-    ports:
-      - "5434:5432"
-    volumes:
-      - notification_service_data:/var/lib/postgresql/data
+      - postgres_vol:/var/lib/postgresql/data
 
 volumes:
-  user_service_data:
-  project_service_data:
-  notification_service_data:
+  postgres_vol:

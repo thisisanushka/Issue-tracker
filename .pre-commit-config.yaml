@@ -3,9 +3,12 @@ repos:
   - repo: https://github.com/astral-sh/ruff-pre-commit
     rev: v0.15.11
     hooks:
-      - id: ruff-check
+      - id: ruff
         name: ruff (lint)
-        args: []
+        args: [--fix]
+        types_or: [python, pyi, jupyter]
+      - id: ruff-format
+        name: ruff (format)
         types_or: [python, pyi, jupyter]
 
   # Biome — JS/TS lint
