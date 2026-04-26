@@ -1,0 +1,8 @@
+stages:
+  - smoke
+
+smoke:
+  stage: smoke
+  image: alpine:latest
+  script:
+    - echo "issue tracker"
