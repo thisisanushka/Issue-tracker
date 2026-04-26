@@ -17,6 +17,7 @@ from app.core.config import settings
 from cryptography.hazmat.primitives import serialization
 from cryptography.hazmat.primitives.asymmetric import rsa
 from fastapi import HTTPException, status
+from passlib.context import CryptContext
 
 
 class TokenError(Exception):
@@ -238,3 +239,25 @@ def metadata_jwks_response() -> dict[str, Any]:
         "issuer": settings.JWT_ISSUER,
         "jwks": build_jwks(),
     }
+
+
+_pwd_context = CryptContext(schemes=["bcrypt"], deprecated="auto")
+
+
+def hash_password(plain_password: str) -> str:
+    """Hash a plain text password using bcrypt.
+
+    This ensures that raw passwords are never stored in the database.
+    The returned hash is safe to persist and can be verified later
+    during authentication.
+    """
+    return _pwd_context.hash(plain_password)
+
+
+def verify_password(plain_password: str, hashed_password: str) -> bool:
+    """Verify a plain text password against a stored hash.
+
+    Compares the user-provided password with the hashed password stored
+    in the database. Returns True if they match, otherwise False.
+    """
+    return _pwd_context.verify(plain_password, hashed_password)
