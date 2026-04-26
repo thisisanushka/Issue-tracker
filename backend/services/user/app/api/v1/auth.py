@@ -19,10 +19,13 @@ from app.core.security import (
     cookie_max_age_seconds,
     generate_nonce,
     generate_state,
+    hash_password,
     parse_token_cookie,
+    verify_password,
 )
 from app.db.conn import get_db
 from app.repo.user_repo import (
+    create_email_user,
     create_google_user,
     get_user_by_email,
     update_google_profile,
@@ -34,9 +37,47 @@ from app.service.auth_service import (
 )
 from fastapi import APIRouter, Depends, HTTPException, Request, Response, status
 from fastapi.responses import JSONResponse, RedirectResponse
+from pydantic import BaseModel, EmailStr
 from sqlalchemy.ext.asyncio import AsyncSession
 
 router = APIRouter(prefix="/auth", tags=["Auth"])
+
+
+class SignUpRequest(BaseModel):
+    """Request body for email-based user registration.
+
+    Contains user credentials and profile data required to create
+    a new account using email and password.
+    """
+
+    email: EmailStr
+    password: str
+    username: str
+
+
+class SignInRequest(BaseModel):
+    """Request body for email-based user authentication.
+
+    Used to verify user credentials and issue authentication tokens.
+    """
+
+    email: EmailStr
+    password: str
+
+
+class UserResponse(BaseModel):
+    """Response model representing authenticated user details.
+
+    Returned after successful signup or signin. Does not include
+    sensitive fields like password.
+    """
+
+    id: str
+    email: str
+    username: str
+    role: str
+
+
 DbSession = Annotated[AsyncSession, Depends(get_db)]
 
 
@@ -323,3 +364,73 @@ async def jwks() -> dict[str, Any]:
     service.
     """
     return build_jwks()
+
+
+@router.post("/signup", response_model=UserResponse, status_code=201)
+async def signup(body: SignUpRequest, response: Response, db: DbSession):
+    """Register a new user using email and password.
+
+    Validates input, ensures the email is not already registered,
+    hashes the password, creates the user in the database, and
+    issues authentication tokens via cookies.
+    """
+    existing = await get_user_by_email(db, body.email.lower())
+    if existing:
+        raise HTTPException(status_code=400, detail="Email already registered")
+
+    password_hash = hash_password(body.password)
+
+    user = await create_email_user(
+        db,
+        email=body.email.lower(),
+        password_hash=password_hash,
+        username=body.username,
+    )
+
+    tokens = await issue_session_tokens(db, user)
+    await db.commit()
+
+    _set_auth_cookies(
+        response,
+        access_token=tokens["access_token"],
+        refresh_token=tokens["refresh_token"],
+    )
+
+    return UserResponse(
+        id=str(user.id),
+        email=user.email,
+        username=user.username,
+        role=user.role.value,
+    )
+
+
+@router.post("/signin", response_model=UserResponse)
+async def signin(body: SignInRequest, response: Response, db: DbSession):
+    """Authenticate user using email and password.
+
+    Verifies credentials against stored user data and issues
+    access and refresh tokens via cookies upon successful login.
+    """
+    user = await get_user_by_email(db, body.email.lower())
+
+    if not user or not user.password:
+        raise HTTPException(status_code=401, detail="Invalid credentials")
+
+    if not verify_password(body.password, user.password):
+        raise HTTPException(status_code=401, detail="Invalid credentials")
+
+    tokens = await issue_session_tokens(db, user)
+    await db.commit()
+
+    _set_auth_cookies(
+        response,
+        access_token=tokens["access_token"],
+        refresh_token=tokens["refresh_token"],
+    )
+
+    return UserResponse(
+        id=str(user.id),
+        email=user.email,
+        username=user.username,
+        role=user.role.value,
+    )
