@@ -12,6 +12,7 @@ from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from typing import Any
 
+import bcrypt
 import jwt
 from app.core.config import settings
 from cryptography.hazmat.primitives import serialization
@@ -238,3 +239,22 @@ def metadata_jwks_response() -> dict[str, Any]:
         "issuer": settings.JWT_ISSUER,
         "jwks": build_jwks(),
     }
+
+
+def hash_password(plain_password: str) -> str:
+    """Hash a plain text password using bcrypt.
+
+    Generates a salted hash suitable for secure storage.
+    """
+    return bcrypt.hashpw(plain_password.encode(), bcrypt.gensalt()).decode()
+
+
+def verify_password(plain_password: str, hashed_password: str) -> bool:
+    """Verify a plain password against a stored bcrypt hash.
+
+    Returns True if the password matches, otherwise False.
+    """
+    return bcrypt.checkpw(
+        plain_password.encode(),
+        hashed_password.encode(),
+    )
