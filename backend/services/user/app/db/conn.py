@@ -1,3 +1,9 @@
+"""Database engine and session dependency configuration.
+
+This module initializes the async SQLAlchemy engine and exposes a FastAPI
+dependency for request-scoped sessions.
+"""
+
 import os
 from pathlib import Path
 
@@ -27,6 +33,10 @@ AsyncSessionLocal = async_sessionmaker(engine, expire_on_commit=False)
 
 
 async def get_db():
+    """Yield an async database session for a single request.
+
+    The session is always closed to avoid leaked connections.
+    """
     async with AsyncSessionLocal() as session:
         try:
             yield session
