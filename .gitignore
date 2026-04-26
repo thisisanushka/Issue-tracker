@@ -29,6 +29,8 @@ htmlcov/
 # Local development
 *.db
 *.sqlite
+.secrets/
+**/.secrets/
 
 # =========================
 # Node / JavaScript (frontend)
