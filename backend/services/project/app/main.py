@@ -3,6 +3,7 @@ from contextlib import asynccontextmanager
 import app.db.schemas  # noqa: F401 — load models so Base.metadata is populated
 from app.core.config import settings
 from app.db.conn import Base, engine
+from app.exceptions.handlers import register_exception_handlers
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
@@ -19,6 +20,8 @@ app = FastAPI(
     title=settings.PROJECT_NAME,
     lifespan=lifespan,
 )
+
+register_exception_handlers(app)
 
 # Middleware for CORS configuration
 app.add_middleware(
