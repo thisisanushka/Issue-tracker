@@ -1,1 +1,1 @@
-from . import comment, epic, issue, project  # noqa: F401
+from . import comment, issue, project  # noqa: F401

@@ -11,6 +11,7 @@ from app.api.v1 import router as v1_router
 from app.core.config import settings
 from app.core.security import build_jwks
 from app.db.conn import Base, engine
+from app.exceptions.handlers import register_exception_handlers
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from sqlalchemy import text
@@ -57,6 +58,7 @@ app.add_middleware(
 )
 
 app.include_router(v1_router)
+register_exception_handlers(app)
 
 
 @app.get("/health", tags=["Health Check"])
