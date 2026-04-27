@@ -17,28 +17,36 @@ class IssueType(enum.Enum):
     BUG = "BUG"
     TASK = "TASK"
     STORY = "STORY"
+    EPIC = "EPIC"
+    TEST = "TEST"
+    INCIDENT = "INCIDENT"
 
 
 class Status(enum.Enum):
     TODO = "TODO"
     IN_PROGRESS = "IN_PROGRESS"
-    DONE = "DONE"
+    SUCCESS = "SUCCESS"
     FAILED = "FAILED"
     OVERDUE = "OVERDUE"
+    OBSOLETE = "OBSOLETE"
+    IN_REVIEW = "IN_REVIEW"
+    BLOCKED = "BLOCKED"
 
 
 class Priority(enum.Enum):
     LOW = "LOW"
     MEDIUM = "MEDIUM"
     HIGH = "HIGH"
+    CRITICAL = "CRITICAL"
 
 
 class Issue(Base):
     __tablename__ = "issues"
 
     id = Column(UUID(as_uuid=True), default=uuid.uuid4, primary_key=True, index=True)
-    project_id = Column(String, unique=True, index=True)
-    epic_id = Column(String, unique=True, index=True)
+    project_id = Column(String, index=True)
+    parent_id = Column(String, index=True)
+
     title = Column(String, unique=True, index=True)
     description = Column(String)
 
@@ -47,7 +55,7 @@ class Issue(Base):
     priority = Column(SAEnum(Priority), default=Priority.LOW)
 
     reporter_id = Column(UUID(as_uuid=True))
-    reported_name = Column(String)
+    reporter_name = Column(String)
     assignee_id = Column(UUID(as_uuid=True))
     assignee_name = Column(String)
 
