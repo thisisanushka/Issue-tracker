@@ -24,7 +24,7 @@ from app.service.issue_service import (
 from fastapi import APIRouter, Depends, Path, Query
 from sqlalchemy.ext.asyncio import AsyncSession
 
-router = APIRouter(prefix="/{project_id}/issues", tags=["Issues"])
+router = APIRouter(prefix="/projects/{project_id}/issues", tags=["Issues"])
 DbSession = Annotated[AsyncSession, Depends(get_db)]
 
 
