@@ -8,8 +8,6 @@ from app.exceptions.handlers import register_exception_handlers
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
-app.include_router(v1_router)
-
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
@@ -25,6 +23,8 @@ app = FastAPI(
 )
 
 register_exception_handlers(app)
+
+app.include_router(v1_router)
 
 # Middleware for CORS configuration
 app.add_middleware(
