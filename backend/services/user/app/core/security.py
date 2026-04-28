@@ -97,7 +97,12 @@ def _fingerprint(token: str) -> str:
 
 
 def create_token(
-    *, subject: str, email: str, role: str, token_type: str
+    *,
+    subject: str,
+    email: str,
+    role: str,
+    token_type: str,
+    username: str | None = None,
 ) -> tuple[str, str, datetime]:
     """Create and sign a JWT with standard and domain-specific claims.
 
@@ -120,6 +125,8 @@ def create_token(
         "exp": int(expires_at.timestamp()),
         "jti": token_id,
     }
+    if username is not None:
+        payload["username"] = username
 
     token = jwt.encode(
         payload,
@@ -241,20 +248,11 @@ def metadata_jwks_response() -> dict[str, Any]:
     }
 
 
-def hash_password(plain_password: str) -> str:
-    """Hash a plain text password using bcrypt.
-
-    Generates a salted hash suitable for secure storage.
-    """
-    return bcrypt.hashpw(plain_password.encode(), bcrypt.gensalt()).decode()
+def hash_password(plain: str) -> str:
+    """Hash a plain-text password using bcrypt."""
+    return bcrypt.hashpw(plain.encode(), bcrypt.gensalt()).decode()
 
 
-def verify_password(plain_password: str, hashed_password: str) -> bool:
-    """Verify a plain password against a stored bcrypt hash.
-
-    Returns True if the password matches, otherwise False.
-    """
-    return bcrypt.checkpw(
-        plain_password.encode(),
-        hashed_password.encode(),
-    )
+def verify_password(plain: str, hashed: str) -> bool:
+    """Verify a plain-text password against a bcrypt hash."""
+    return bcrypt.checkpw(plain.encode(), hashed.encode())

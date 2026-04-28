@@ -1,208 +1,45 @@
-"""Authentication routes for Google OAuth and JWT cookie sessions.
-
-This module handles login redirects, callback processing, token refresh,
-logout, and lightweight identity endpoints.
-"""
+"""Authentication routes for Google OAuth and JWT cookie sessions."""
 
 from typing import Annotated, Any
-from urllib.parse import urlencode
 
 from app.core.config import settings
-from app.core.oauth import (
-    OAuthError,
-    build_google_authorization_url,
-    exchange_code_for_tokens,
-    verify_google_id_token,
-)
-from app.core.security import (
-    build_jwks,
-    cookie_max_age_seconds,
-    generate_nonce,
-    generate_state,
-    hash_password,
-    parse_token_cookie,
-    verify_password,
-)
+from app.core.security import build_jwks
 from app.db.conn import get_db
-from app.repo.user_repo import (
-    create_email_user,
-    create_google_user,
-    get_user_by_email,
-    update_google_profile,
-)
+from app.models.auth import SignInRequest, SignUpRequest, UserResponse
 from app.service.auth_service import (
-    issue_session_tokens,
+    authenticate_google_callback,
+    build_user_response,
+    clear_auth_cookies,
+    error_redirect_url,
+    prepare_google_login,
+    read_current_identity,
+    refresh_user_session,
     revoke_refresh_token_from_cookie,
-    rotate_refresh_token,
+    set_auth_cookies,
+    signin_user,
+    signup_user,
 )
-from fastapi import APIRouter, Depends, HTTPException, Request, Response, status
+from fastapi import APIRouter, Depends, Request, Response, status
 from fastapi.responses import JSONResponse, RedirectResponse
-from pydantic import BaseModel, EmailStr
 from sqlalchemy.ext.asyncio import AsyncSession
 
 router = APIRouter(prefix="/auth", tags=["Auth"])
-
-
-class SignUpRequest(BaseModel):
-    """Request body for email-based user registration.
-
-    Contains user credentials and profile data required to create
-    a new account using email and password.
-    """
-
-    email: EmailStr
-    password: str
-    username: str
-
-
-class SignInRequest(BaseModel):
-    """Request body for email-based user authentication.
-
-    Used to verify user credentials and issue authentication tokens.
-    """
-
-    email: EmailStr
-    password: str
-
-
-class UserResponse(BaseModel):
-    """Response model representing authenticated user details.
-
-    Returned after successful signup or signin. Does not include
-    sensitive fields like password.
-    """
-
-    id: str
-    email: str
-    username: str
-    role: str
-
-
 DbSession = Annotated[AsyncSession, Depends(get_db)]
-
-
-def _set_auth_cookies(
-    response: Response, *, access_token: str, refresh_token: str
-) -> None:
-    """Attach access and refresh tokens as HTTP-only cookies.
-
-    Cookie attributes are read from settings to enforce environment-specific
-    security and domain behavior.
-    """
-    response.set_cookie(
-        key="access_token",
-        value=access_token,
-        httponly=True,
-        secure=settings.COOKIE_SECURE,
-        samesite=settings.COOKIE_SAMESITE,
-        domain=settings.COOKIE_DOMAIN,
-        max_age=cookie_max_age_seconds("access"),
-        path="/",
-    )
-    response.set_cookie(
-        key="refresh_token",
-        value=refresh_token,
-        httponly=True,
-        secure=settings.COOKIE_SECURE,
-        samesite=settings.COOKIE_SAMESITE,
-        domain=settings.COOKIE_DOMAIN,
-        max_age=cookie_max_age_seconds("refresh"),
-        path="/api/v1/auth",
-    )
-
-
-def _clear_auth_cookies(response: Response) -> None:
-    """Remove authentication cookies from the response.
-
-    Paths and domain mirror cookie creation to ensure browsers clear values
-    reliably.
-    """
-    response.delete_cookie(
-        key="access_token",
-        domain=settings.COOKIE_DOMAIN,
-        path="/",
-    )
-    response.delete_cookie(
-        key="refresh_token",
-        domain=settings.COOKIE_DOMAIN,
-        path="/api/v1/auth",
-    )
-
-
-def _error_redirect(message: str) -> RedirectResponse:
-    """Redirect the user to the frontend error page with a message.
-
-    The message is URL-encoded to safely pass user-readable details.
-    """
-    query = urlencode({"error": message})
-    url = f"{settings.FRONTEND_ERROR_REDIRECT_URL}?{query}"
-    return RedirectResponse(url=url, status_code=status.HTTP_303_SEE_OTHER)
-
-
-async def resolve_google_claims(
-    *,
-    request: Request,
-    code: str | None,
-    state: str | None,
-) -> dict[str, Any]:
-    """Validate callback parameters and return verified Google claims.
-
-    This performs state and nonce checks, exchanges the code, and validates
-    the returned ID token.
-    """
-    expected_state = request.cookies.get("oauth_state")
-    nonce = request.cookies.get("oauth_nonce")
-
-    if not code or not state or not expected_state or not nonce:
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST,
-            detail="Missing OAuth callback parameters",
-        )
-
-    if state != expected_state:
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST,
-            detail="OAuth state validation failed",
-        )
-
-    try:
-        token_data = await exchange_code_for_tokens(code)
-        id_token = token_data.get("id_token")
-        if not id_token:
-            raise HTTPException(
-                status_code=status.HTTP_400_BAD_REQUEST,
-                detail="Google token response missing id_token",
-            )
-
-        return verify_google_id_token(id_token, nonce=nonce)
-    except OAuthError as exc:
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST,
-            detail=str(exc),
-        ) from exc
 
 
 @router.get("/google/login")
 async def google_login() -> RedirectResponse:
-    """Start Google OAuth by redirecting to the authorization page.
+    """Start Google OAuth by redirecting to the authorization page."""
 
-    A short-lived state and nonce are stored in cookies to protect the
-    callback from CSRF and replay attacks.
-    """
-    if not settings.GOOGLE_CLIENT_ID or not settings.GOOGLE_CLIENT_SECRET:
-        raise HTTPException(
-            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-            detail="Google OAuth credentials are not configured",
-        )
+    login_context = prepare_google_login()
 
-    state = generate_state()
-    nonce = generate_nonce()
-    auth_url = build_google_authorization_url(state=state, nonce=nonce)
-
-    redirect = RedirectResponse(url=auth_url, status_code=status.HTTP_303_SEE_OTHER)
+    redirect = RedirectResponse(
+        url=login_context.authorization_url,
+        status_code=status.HTTP_303_SEE_OTHER,
+    )
     redirect.set_cookie(
         key="oauth_state",
-        value=state,
+        value=login_context.state,
         httponly=True,
         secure=settings.COOKIE_SECURE,
         samesite="lax",
@@ -212,7 +49,7 @@ async def google_login() -> RedirectResponse:
     )
     redirect.set_cookie(
         key="oauth_nonce",
-        value=nonce,
+        value=login_context.nonce,
         httponly=True,
         secure=settings.COOKIE_SECURE,
         samesite="lax",
@@ -230,57 +67,34 @@ async def google_callback(
     code: str | None = None,
     state: str | None = None,
 ) -> RedirectResponse:
-    """Handle Google callback and create or update a local session.
+    """Handle Google callback and create or update a local session."""
 
-    After claim verification, the user record is upserted, JWT cookies are
-    issued, and the browser is redirected to the frontend.
-    """
     try:
-        google_claims = await resolve_google_claims(
-            request=request,
+        auth_result = await authenticate_google_callback(
+            db,
             code=code,
             state=state,
+            expected_state=request.cookies.get("oauth_state"),
+            nonce=request.cookies.get("oauth_nonce"),
         )
-        email = google_claims["email"].lower()
-        google_sub = google_claims["sub"]
-        avatar = google_claims.get("picture")
-        user = await get_user_by_email(db, email)
-
-        if user is None:
-            username = google_claims.get("name") or email.split("@")[0]
-            user = await create_google_user(
-                db,
-                email=email,
-                google_sub=google_sub,
-                username=username,
-                avatar=avatar,
-            )
-        else:
-            user = await update_google_profile(
-                db,
-                user=user,
-                google_sub=google_sub,
-                avatar=avatar,
-            )
-
-        tokens = await issue_session_tokens(db, user)
-        await db.commit()
-
-        redirect = RedirectResponse(
-            url=settings.FRONTEND_SUCCESS_REDIRECT_URL,
+    except Exception as exc:
+        return RedirectResponse(
+            url=error_redirect_url(str(exc)),
             status_code=status.HTTP_303_SEE_OTHER,
         )
-        _set_auth_cookies(
-            redirect,
-            access_token=tokens["access_token"],
-            refresh_token=tokens["refresh_token"],
-        )
-        redirect.delete_cookie("oauth_state", path="/", domain=settings.COOKIE_DOMAIN)
-        redirect.delete_cookie("oauth_nonce", path="/", domain=settings.COOKIE_DOMAIN)
-        return redirect
-    except (OAuthError, ValueError) as exc:
-        await db.rollback()
-        return _error_redirect(str(exc))
+
+    redirect = RedirectResponse(
+        url=settings.FRONTEND_SUCCESS_REDIRECT_URL,
+        status_code=status.HTTP_303_SEE_OTHER,
+    )
+    set_auth_cookies(
+        redirect,
+        access_token=auth_result.tokens["access_token"],
+        refresh_token=auth_result.tokens["refresh_token"],
+    )
+    redirect.delete_cookie("oauth_state", path="/", domain=settings.COOKIE_DOMAIN)
+    redirect.delete_cookie("oauth_nonce", path="/", domain=settings.COOKIE_DOMAIN)
+    return redirect
 
 
 @router.post("/refresh")
@@ -288,30 +102,12 @@ async def refresh_access_token(
     request: Request,
     db: DbSession,
 ) -> JSONResponse:
-    """Rotate the refresh token and issue a fresh token pair.
+    """Rotate the refresh token and issue a fresh token pair."""
 
-    The old refresh token is revoked in storage before new cookies are sent,
-    reducing replay risk.
-    """
-    refresh_token = request.cookies.get("refresh_token")
-    if not refresh_token:
-        raise HTTPException(
-            status_code=status.HTTP_401_UNAUTHORIZED,
-            detail="Missing refresh token",
-        )
-
-    try:
-        _, tokens = await rotate_refresh_token(db, refresh_token)
-        await db.commit()
-    except ValueError as exc:
-        await db.rollback()
-        raise HTTPException(
-            status_code=status.HTTP_401_UNAUTHORIZED,
-            detail=str(exc),
-        ) from exc
+    tokens = await refresh_user_session(db, request.cookies.get("refresh_token"))
 
     response = JSONResponse({"message": "Token refreshed"})
-    _set_auth_cookies(
+    set_auth_cookies(
         response,
         access_token=tokens["access_token"],
         refresh_token=tokens["refresh_token"],
@@ -324,17 +120,12 @@ async def logout(
     request: Request,
     db: DbSession,
 ) -> JSONResponse:
-    """Revoke the current refresh token and clear auth cookies
+    """Revoke the current refresh token and clear auth cookies."""
 
-    This endpoint is safe to call even when cookies are missing or already
-    invalid.
-    """
-    refresh_token = request.cookies.get("refresh_token")
-    await revoke_refresh_token_from_cookie(db, refresh_token)
-    await db.commit()
+    await revoke_refresh_token_from_cookie(db, request.cookies.get("refresh_token"))
 
     response = JSONResponse({"message": "Logged out"})
-    _clear_auth_cookies(response)
+    clear_auth_cookies(response)
     response.delete_cookie("oauth_state", path="/", domain=settings.COOKIE_DOMAIN)
     response.delete_cookie("oauth_nonce", path="/", domain=settings.COOKIE_DOMAIN)
     return response
@@ -347,13 +138,7 @@ async def me(request: Request) -> dict[str, Any]:
     The endpoint validates token signature and type before exposing selected
     claims.
     """
-    access_token = request.cookies.get("access_token")
-    payload = parse_token_cookie(access_token, expected_type="access")
-    return {
-        "id": payload.get("sub"),
-        "email": payload.get("email"),
-        "role": payload.get("role"),
-    }
+    return read_current_identity(request.cookies.get("access_token"))
 
 
 @router.get("/jwks")
@@ -368,69 +153,38 @@ async def jwks() -> dict[str, Any]:
 
 @router.post("/signup", response_model=UserResponse, status_code=201)
 async def signup(body: SignUpRequest, response: Response, db: DbSession):
-    """Register a new user using email and password.
+    """Register a new user using email and password."""
 
-    Validates input, ensures the email is not already registered,
-    hashes the password, creates the user in the database, and
-    issues authentication tokens via cookies.
-    """
-    existing = await get_user_by_email(db, body.email.lower())
-    if existing:
-        raise HTTPException(status_code=400, detail="Email already registered")
-
-    password_hash = hash_password(body.password)
-
-    user = await create_email_user(
+    auth_result = await signup_user(
         db,
-        email=body.email.lower(),
-        password_hash=password_hash,
+        email=body.email,
+        password=body.password,
         username=body.username,
     )
 
-    tokens = await issue_session_tokens(db, user)
-    await db.commit()
-
-    _set_auth_cookies(
+    set_auth_cookies(
         response,
-        access_token=tokens["access_token"],
-        refresh_token=tokens["refresh_token"],
+        access_token=auth_result.tokens["access_token"],
+        refresh_token=auth_result.tokens["refresh_token"],
     )
 
-    return UserResponse(
-        id=str(user.id),
-        email=user.email,
-        username=user.username,
-        role=user.role.value,
-    )
+    return build_user_response(auth_result.user)
 
 
 @router.post("/signin", response_model=UserResponse)
 async def signin(body: SignInRequest, response: Response, db: DbSession):
-    """Authenticate user using email and password.
+    """Authenticate user using email and password."""
 
-    Verifies credentials against stored user data and issues
-    access and refresh tokens via cookies upon successful login.
-    """
-    user = await get_user_by_email(db, body.email.lower())
+    auth_result = await signin_user(
+        db,
+        email=body.email,
+        password=body.password,
+    )
 
-    if not user or not user.password:
-        raise HTTPException(status_code=401, detail="Invalid credentials")
-
-    if not verify_password(body.password, user.password):
-        raise HTTPException(status_code=401, detail="Invalid credentials")
-
-    tokens = await issue_session_tokens(db, user)
-    await db.commit()
-
-    _set_auth_cookies(
+    set_auth_cookies(
         response,
-        access_token=tokens["access_token"],
-        refresh_token=tokens["refresh_token"],
+        access_token=auth_result.tokens["access_token"],
+        refresh_token=auth_result.tokens["refresh_token"],
     )
 
-    return UserResponse(
-        id=str(user.id),
-        email=user.email,
-        username=user.username,
-        role=user.role.value,
-    )
+    return build_user_response(auth_result.user)

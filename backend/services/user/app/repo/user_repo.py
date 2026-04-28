@@ -66,13 +66,15 @@ async def create_email_user(
     email: str,
     password_hash: str,
     username: str,
-    avatar: str | None = None,
 ) -> User:
+    """Create a new user registered via email and password.
+
+    The new account is assigned the default developer role.
+    """
     user = User(
         email=email,
         password=password_hash,
         username=username,
-        avatar=avatar,
         role=Role.DEVELOPER,
     )
     db.add(user)
