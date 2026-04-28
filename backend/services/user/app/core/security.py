@@ -12,6 +12,7 @@ from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from typing import Any
 
+import bcrypt
 import jwt
 from app.core.config import settings
 from cryptography.hazmat.primitives import serialization
@@ -96,7 +97,12 @@ def _fingerprint(token: str) -> str:
 
 
 def create_token(
-    *, subject: str, email: str, role: str, token_type: str
+    *,
+    subject: str,
+    email: str,
+    role: str,
+    token_type: str,
+    username: str | None = None,
 ) -> tuple[str, str, datetime]:
     """Create and sign a JWT with standard and domain-specific claims.
 
@@ -119,6 +125,8 @@ def create_token(
         "exp": int(expires_at.timestamp()),
         "jti": token_id,
     }
+    if username is not None:
+        payload["username"] = username
 
     token = jwt.encode(
         payload,
@@ -238,3 +246,13 @@ def metadata_jwks_response() -> dict[str, Any]:
         "issuer": settings.JWT_ISSUER,
         "jwks": build_jwks(),
     }
+
+
+def hash_password(plain: str) -> str:
+    """Hash a plain-text password using bcrypt."""
+    return bcrypt.hashpw(plain.encode(), bcrypt.gensalt()).decode()
+
+
+def verify_password(plain: str, hashed: str) -> bool:
+    """Verify a plain-text password against a bcrypt hash."""
+    return bcrypt.checkpw(plain.encode(), hashed.encode())

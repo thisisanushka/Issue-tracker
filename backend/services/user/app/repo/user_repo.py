@@ -58,3 +58,26 @@ async def update_google_profile(
     await db.flush()
     await db.refresh(user)
     return user
+
+
+async def create_email_user(
+    db: AsyncSession,
+    *,
+    email: str,
+    password_hash: str,
+    username: str,
+) -> User:
+    """Create a new user registered via email and password.
+
+    The new account is assigned the default developer role.
+    """
+    user = User(
+        email=email,
+        password=password_hash,
+        username=username,
+        role=Role.DEVELOPER,
+    )
+    db.add(user)
+    await db.flush()
+    await db.refresh(user)
+    return user
