@@ -15,6 +15,7 @@ class Project(Base):
 
     owner_id = Column(UUID(as_uuid=True))
     owner_username = Column(String)
+    total_issues = Column(Integer, default=1)
 
     created_at = Column(DateTime(timezone=False), server_default=func.now())
     updated_at = Column(
@@ -22,14 +23,17 @@ class Project(Base):
     )
 
 
-class ProjectMemnber(Base):
+class ProjectMember(Base):
     __tablename__ = "project_members"
 
     id = Column(UUID(as_uuid=True), default=uuid.uuid4, primary_key=True, index=True)
-    project_id = Column(UUID(as_uuid=True), index=True)
+    project_id = Column(String, index=True)
 
     user_id = Column(UUID(as_uuid=True), index=True)
     username = Column(String)
     user_email = Column(String)
 
     created_at = Column(DateTime(timezone=False), server_default=func.now())
+    updated_at = Column(
+        DateTime(timezone=False), server_default=func.now(), onupdate=func.now()
+    )
