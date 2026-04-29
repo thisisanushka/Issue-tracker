@@ -9,6 +9,7 @@ export function useAuth() {
       error: s.error,
       isAuthenticated: s.isAuthenticated,
       login: s.login,
+      register: s.register,
       fetchCurrentUser: s.fetchCurrentUser,
       logout: s.logout,
       clearAuth: s.clearAuth,

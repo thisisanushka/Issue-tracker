@@ -5,6 +5,7 @@ import { AuthSuccess } from "../pages/AuthSuccess";
 import { Dashboard } from "../pages/Dashboard";
 import { Home } from "../pages/Home";
 import { Login } from "../pages/Login";
+import { Register } from "../pages/Register";
 import { RootLayout } from "./RootLayout";
 
 export function AppRouter() {
@@ -14,6 +15,7 @@ export function AppRouter() {
         <Route path="/" element={<RootLayout />}>
           <Route index element={<Home />} />
           <Route path="login" element={<Login />} />
+          <Route path="register" element={<Register />} />
           <Route path="auth/success" element={<AuthSuccess />} />
           <Route path="auth/error" element={<AuthError />} />
           <Route element={<ProtectedRoute />}>

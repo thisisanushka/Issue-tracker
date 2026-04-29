@@ -103,7 +103,16 @@ export function Login() {
           Continue with Google
         </OAuthButton>
 
-        <p className="mt-8 text-center text-sm text-zinc-600 dark:text-zinc-400">
+        <p className="mt-6 text-center text-sm text-zinc-600 dark:text-zinc-400">
+          Need an account?{" "}
+          <Link
+            to="/register"
+            className="font-medium text-sky-700 hover:underline dark:text-sky-300"
+          >
+            Create one
+          </Link>
+        </p>
+        <p className="mt-3 text-center text-sm text-zinc-600 dark:text-zinc-400">
           <Link to="/" className="font-medium text-sky-700 hover:underline dark:text-sky-300">
             Back to home
           </Link>
