@@ -211,6 +211,19 @@ export async function postSignIn(email: string, password: string): Promise<AuthU
   return data;
 }
 
+export async function postSignUp(
+  email: string,
+  password: string,
+  username: string,
+): Promise<AuthUser> {
+  const { data } = await api.post<AuthUser>("/auth/signup", {
+    email,
+    password,
+    username,
+  });
+  return data;
+}
+
 export async function getMe(): Promise<AuthUser> {
   const { data } = await api.get<AuthUser>("/auth/me");
   return data;
