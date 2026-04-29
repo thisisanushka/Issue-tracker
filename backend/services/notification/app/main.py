@@ -1,6 +1,7 @@
 from contextlib import asynccontextmanager
 
 import app.db.schemas  # noqa: F401 — load models so Base.metadata is populated
+from app.api.v1 import router as v1_router
 from app.core.config import settings
 from app.db.conn import Base, engine
 from app.exceptions.handlers import register_exception_handlers
@@ -31,6 +32,8 @@ app.add_middleware(
     allow_methods=["*"],
     allow_headers=["*"],
 )
+
+app.include_router(v1_router)
 
 
 @app.get("/health", tags=["Health Check"])
