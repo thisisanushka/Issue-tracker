@@ -1,0 +1,13 @@
+/// <reference types="vite/client" />
+
+interface ImportMetaEnv {
+  readonly VITE_API_BASE_URL: string;
+  readonly VITE_APP_NAME: string;
+  readonly VITE_GOOGLE_LOGIN_URL: string;
+  readonly VITE_FRONTEND_SUCCESS_REDIRECT_PATH: string;
+  readonly VITE_FRONTEND_ERROR_REDIRECT_PATH: string;
+}
+
+interface ImportMeta {
+  readonly env: ImportMetaEnv;
+}
