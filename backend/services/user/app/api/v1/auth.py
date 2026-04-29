@@ -12,7 +12,6 @@ from app.service.auth_service import (
     clear_auth_cookies,
     error_redirect_url,
     prepare_google_login,
-    read_current_identity,
     refresh_user_session,
     revoke_refresh_token_from_cookie,
     set_auth_cookies,
@@ -129,16 +128,6 @@ async def logout(
     response.delete_cookie("oauth_state", path="/", domain=settings.COOKIE_DOMAIN)
     response.delete_cookie("oauth_nonce", path="/", domain=settings.COOKIE_DOMAIN)
     return response
-
-
-@router.get("/me")
-async def me(request: Request) -> dict[str, Any]:
-    """Return basic identity claims from the access token cookie.
-
-    The endpoint validates token signature and type before exposing selected
-    claims.
-    """
-    return read_current_identity(request.cookies.get("access_token"))
 
 
 @router.get("/jwks")

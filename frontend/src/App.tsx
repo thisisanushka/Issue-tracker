@@ -1,9 +1,7 @@
+import { ProfileDashboard } from "./pages/ProfileDashboard";
+
 function App() {
-  return (
-    <div>
-      <div className="text-red-500 text-xl font-bold">Hello</div>
-    </div>
-  );
+  return <ProfileDashboard />;
 }
 
 export default App;
