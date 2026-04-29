@@ -1,14 +1,15 @@
 import uuid
 
 from app.db.conn import Base
-from sqlalchemy import Column, DateTime, String, func
+from sqlalchemy import Column, DateTime, Integer, String, func
 from sqlalchemy.dialects.postgresql import UUID
 
 
 class Project(Base):
     __tablename__ = "projects"
 
-    id = Column(UUID(as_uuid=True), default=uuid.uuid4, primary_key=True, index=True)
+    id = Column(Integer, index=True, autoincrement=True)
+    project_id = Column(String, primary_key=True, index=True)
     title = Column(String, unique=True, index=True)
     description = Column(String)
 
@@ -19,3 +20,16 @@ class Project(Base):
     updated_at = Column(
         DateTime(timezone=False), server_default=func.now(), onupdate=func.now()
     )
+
+
+class ProjectMemnber(Base):
+    __tablename__ = "project_members"
+
+    id = Column(UUID(as_uuid=True), default=uuid.uuid4, primary_key=True, index=True)
+    project_id = Column(UUID(as_uuid=True), index=True)
+
+    user_id = Column(UUID(as_uuid=True), index=True)
+    username = Column(String)
+    user_email = Column(String)
+
+    created_at = Column(DateTime(timezone=False), server_default=func.now())

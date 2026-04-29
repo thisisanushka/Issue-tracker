@@ -9,7 +9,7 @@ class Comment(Base):
     __tablename__ = "comments"
 
     id = Column(UUID(as_uuid=True), default=uuid.uuid4, primary_key=True, index=True)
-    issue_id = Column(UUID(as_uuid=True), nullable=False)
+    issue_id = Column(String, index=True)
     author_id = Column(UUID(as_uuid=True), nullable=False)
     body = Column(String)
 
