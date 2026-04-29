@@ -10,10 +10,12 @@ services:
       - "54320:5432"
     volumes:
       - postgres_vol:/var/lib/postgresql/data
-      - ./init-db:/docker-entrypoint-initdb.d
+      - ./init:/docker-entrypoint-initdb.d
 
   search_engine:
     image: getmeili/meilisearch:v1.7
+    env_file:
+      - ./.env
     ports:
       - "7700:7700"
     environment:
@@ -26,13 +28,48 @@ services:
     image: redis:latest
     ports:
       - "6379:6379"
-    
-  rabbitmq:
-    image: rabbitmq:3.13-management
+
+  kafka:
+    image: apache/kafka:latest
     ports:
-      - "5672:5672"
-      - "15672:15672"
+      - "9092:9092"
+      - "9094:9094"
+    environment:
+      KAFKA_NODE_ID: 1
+      KAFKA_PROCESS_ROLES: broker,controller
+      KAFKA_CONTROLLER_QUORUM_VOTERS: 1@kafka:9093
+      KAFKA_CONTROLLER_LISTENER_NAMES: CONTROLLER
+      KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: CONTROLLER:PLAINTEXT,PLAINTEXT:PLAINTEXT,EXTERNAL:PLAINTEXT
+      KAFKA_LISTENERS: PLAINTEXT://0.0.0.0:9092,CONTROLLER://0.0.0.0:9093,EXTERNAL://0.0.0.0:9094
+      KAFKA_ADVERTISED_LISTENERS: PLAINTEXT://kafka:9092,EXTERNAL://localhost:9094
+      KAFKA_INTER_BROKER_LISTENER_NAME: PLAINTEXT
+      KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 1
+      KAFKA_TRANSACTION_STATE_LOG_REPLICATION_FACTOR: 1
+      KAFKA_TRANSACTION_STATE_LOG_MIN_ISR: 1
+      CLUSTER_ID: ${KAFKA_KRAFT_CLUSTER_ID}
+    command:
+      - /bin/bash
+      - -ec
+      - |
+        /etc/kafka/docker/run &
+        kafka_pid=$$!
+        /init/init-topics.sh
+        wait "$$kafka_pid"
+    volumes:
+      - kafka_data:/var/lib/kafka/data
+      - ./init/init-topics.sh:/init/init-topics.sh:ro
+
+  kafka_ui:
+    image: obsidiandynamics/kafdrop:latest
+    depends_on:
+      - kafka
+    ports:
+      - "9000:9000"
+    environment:
+      KAFKA_BROKERCONNECT: kafka:9092
+      SERVER_SERVLET_CONTEXTPATH: /
 
 volumes:
   postgres_vol:
   meili_data:
+  kafka_data:
