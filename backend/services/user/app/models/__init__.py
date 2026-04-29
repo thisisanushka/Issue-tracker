@@ -8,6 +8,7 @@ from app.models.auth import (
     SignUpRequest,
     UserResponse,
 )
+from app.models.user import IssueMetrics, UserProfileResponse
 
 __all__ = [
     "SignUpRequest",
@@ -16,4 +17,6 @@ __all__ = [
     "SessionTokens",
     "AuthResult",
     "GoogleLoginContext",
+    "IssueMetrics",
+    "UserProfileResponse",
 ]

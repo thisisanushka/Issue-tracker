@@ -3,6 +3,8 @@
 These helpers keep query logic separate from route and service layers.
 """
 
+from uuid import UUID
+
 from app.db.schemas.user import Role, User
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -14,6 +16,24 @@ async def get_user_by_email(db: AsyncSession, email: str) -> User | None:
     Returns None when no matching row exists.
     """
     result = await db.execute(select(User).where(User.email == email))
+    return result.scalar_one_or_none()
+
+
+async def get_user_by_username(db: AsyncSession, username: str) -> User | None:
+    """Fetch a user by username.
+
+    Returns None when no matching row exists.
+    """
+    result = await db.execute(select(User).where(User.username == username))
+    return result.scalar_one_or_none()
+
+
+async def get_user_by_id(db: AsyncSession, user_id: UUID) -> User | None:
+    """Fetch a user by primary key UUID.
+
+    Returns None when no matching row exists.
+    """
+    result = await db.execute(select(User).where(User.id == user_id))
     return result.scalar_one_or_none()
 
 

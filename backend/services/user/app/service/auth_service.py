@@ -1,5 +1,6 @@
 """Auth application services for OAuth, JWT sessions, and credentials flows."""
 
+import re
 from typing import Any
 from urllib.parse import urlencode
 from uuid import UUID
@@ -32,6 +33,7 @@ from app.repo.user_repo import (
     create_email_user,
     create_google_user,
     get_user_by_email,
+    get_user_by_username,
     update_google_profile,
 )
 from fastapi import HTTPException, status
@@ -146,6 +148,33 @@ async def revoke_refresh_token_from_cookie(
     await db.commit()
 
 
+def _normalize_username_seed(seed: str) -> str:
+    """Normalize a username seed into a stable ASCII-safe base."""
+
+    normalized = re.sub(r"[^a-z0-9]+", "", seed.lower())
+    if not normalized:
+        return "user"
+    return normalized[:24]
+
+
+async def _ensure_unique_username(db: AsyncSession, preferred: str) -> str:
+    """Generate a collision-safe username by appending numeric suffixes."""
+
+    base = _normalize_username_seed(preferred)
+    existing = await get_user_by_username(db, base)
+    if existing is None:
+        return base
+
+    suffix = 2
+    while True:
+        suffix_str = str(suffix)
+        candidate = f"{base[: 24 - len(suffix_str)]}{suffix_str}"
+        existing = await get_user_by_username(db, candidate)
+        if existing is None:
+            return candidate
+        suffix += 1
+
+
 def prepare_google_login() -> GoogleLoginContext:
     """Prepare the Google authorization redirect and cookie values."""
 
@@ -187,7 +216,8 @@ async def authenticate_google_callback(
 
         user = await get_user_by_email(db, email)
         if user is None:
-            username = google_claims.get("name") or email.split("@")[0]
+            preferred_username = google_claims.get("name") or email.split("@")[0]
+            username = await _ensure_unique_username(db, preferred_username)
             user = await create_google_user(
                 db,
                 email=email,
@@ -225,11 +255,16 @@ async def signup_user(
     if existing:
         raise HTTPException(status_code=400, detail="Email already registered")
 
+    normalized_username = _normalize_username_seed(username)
+    existing_username = await get_user_by_username(db, normalized_username)
+    if existing_username:
+        raise HTTPException(status_code=400, detail="Username already taken")
+
     user = await create_email_user(
         db,
         email=normalized_email,
         password_hash=hash_password(password),
-        username=username,
+        username=normalized_username,
     )
     tokens = await issue_session_tokens(db, user)
     await db.commit()
