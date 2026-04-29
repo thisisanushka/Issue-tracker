@@ -1,10 +1,9 @@
 """
-API v1 router configuration.
+API v1 router aggregator.
 """
 
-from app.api.v1.issues import router as issues_router
+from app.api.v1.issue import router as issue_router
 from fastapi import APIRouter
 
-router = APIRouter(prefix="/api/v1")
-
-router.include_router(issues_router)
+api_router = APIRouter(prefix="/api/v1")
+api_router.include_router(issue_router)
