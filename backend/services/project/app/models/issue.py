@@ -1,79 +1,51 @@
 """
-Pydantic models for issue requests and responses.
+Pydantic models for Issue APIs.
+
+Defines request and response schemas used in issue creation.
 """
 
 from datetime import datetime
+from uuid import UUID
 
-from app.db.schemas.issue import IssueType, Priority, Status
-from pydantic import BaseModel, Field
+from app.db.schemas.issue import IssueType
+from pydantic import BaseModel
 
 
 class CreateIssueRequest(BaseModel):
-    """Request model for creating a new issue."""
+    """
+    Request schema for creating an issue.
+    """
 
     title: str
+    project_id: str
     description: str | None = None
     issue_type: IssueType = IssueType.TASK
-    priority: Priority = Priority.LOW
-    parent_id: str | None = None
-    reporter_id: str
-    reporter_name: str
-    assignee_id: str | None = None
+    assignee_id: UUID | None = None
     assignee_name: str | None = None
+    reporter_id: UUID
+    reporter_name: str
+    parent_id: str | None = None
     due_date: datetime | None = None
-    labels: list[str] = Field(default_factory=list)
-
-
-class UpdateIssueStatusRequest(BaseModel):
-    """Request model for updating issue status."""
-
-    status: Status
-
-
-class CommentResponse(BaseModel):
-    """Response model for comments."""
-
-    id: str
-    issue_id: str
-    author_id: str
-    body: str | None
-    created_at: datetime
-    updated_at: datetime
 
 
 class IssueResponse(BaseModel):
-    """Response model for issue summary."""
+    """
+    Response schema returned after creating an issue.
+    """
 
-    id: str
+    issue_id: str
     project_id: str
-    parent_id: str | None
     title: str
     description: str | None
     issue_type: str
     status: str
     priority: str
-    reporter_id: str
-    reporter_name: str
+    reporter_id: str | None
+    reporter_name: str | None
     assignee_id: str | None
     assignee_name: str | None
     due_date: datetime | None
-    created_at: datetime
-    updated_at: datetime
-    labels: list[str] = []
+    created_at: datetime | None
 
-
-class IssueDetailResponse(IssueResponse):
-    """Detailed issue response including comments."""
-
-    comments: list[CommentResponse] = []
-    total_comments: int = 0
-
-
-class PaginatedCommentsResponse(BaseModel):
-    """Paginated response for issue comments."""
-
-    issue_id: str
-    comments: list[CommentResponse]
-    total: int
-    limit: int
-    offset: int
+    class Config:
+        from_attributes = True

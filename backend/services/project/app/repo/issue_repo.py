@@ -8,17 +8,13 @@ from uuid import UUID
 from app.db.schemas.comment import Comment
 from app.db.schemas.issue import Issue, IssueLabel, Priority, Status
 from app.db.schemas.project import Project
-from sqlalchemy import func, select
+from sqlalchemy import func, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 
 async def get_project_by_id(db: AsyncSession, project_id: str) -> Project | None:
-    """Fetch a project by ID."""
-    try:
-        pid = UUID(project_id)
-    except ValueError:
-        return None
-    result = await db.execute(select(Project).where(Project.id == pid))
+    """Fetch a project by project_id."""
+    result = await db.execute(select(Project).where(Project.project_id == project_id))
     return result.scalar_one_or_none()
 
 
@@ -97,6 +93,7 @@ async def get_labels_for_issues(
 async def create_issue(
     db: AsyncSession,
     *,
+    issue_id: str,
     project_id: str,
     title: str,
     description: str | None,
@@ -112,6 +109,7 @@ async def create_issue(
 ) -> Issue:
     """Create a new issue."""
     issue = Issue(
+        issue_id=issue_id,
         project_id=project_id,
         title=title,
         description=description,
@@ -165,3 +163,14 @@ async def count_comments_for_issue(db: AsyncSession, issue_id: UUID) -> int:
         select(func.count()).select_from(Comment).where(Comment.issue_id == issue_id)
     )
     return result.scalar_one()
+
+
+async def increment_project_total_issues(db: AsyncSession, project_id: str) -> None:
+    """
+    Increment total_issues count for a project.
+    """
+    await db.execute(
+        update(Project)
+        .where(Project.project_id == project_id)
+        .values(total_issues=Project.total_issues + 1)
+    )
