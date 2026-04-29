@@ -45,7 +45,6 @@ async def issue_session_tokens_from_claims(
     *,
     user_id: UUID,
     email: str,
-    role: str,
     username: str | None = None,
 ) -> SessionTokens:
     """Issue access and refresh tokens from identity claims.
@@ -56,14 +55,12 @@ async def issue_session_tokens_from_claims(
     access_token, _, _ = create_token(
         subject=str(user_id),
         email=email,
-        role=role,
         token_type="access",
         username=username,
     )
     refresh_token, refresh_jti, refresh_expires_at = create_token(
         subject=str(user_id),
         email=email,
-        role=role,
         token_type="refresh",
         username=username,
     )
@@ -92,7 +89,6 @@ async def issue_session_tokens(db: AsyncSession, user: User) -> SessionTokens:
         db,
         user_id=user.id,
         email=user.email,
-        role=user.role.value,
         username=user.username,
     )
 
@@ -118,7 +114,6 @@ async def rotate_refresh_token(
         db,
         user_id=UUID(payload["sub"]),
         email=payload["email"],
-        role=payload["role"],
         username=payload.get("username"),
     )
     return UUID(payload["sub"]), tokens
@@ -325,7 +320,6 @@ def read_current_identity(access_token: str | None) -> dict[str, Any]:
         "id": payload.get("sub"),
         "email": payload.get("email"),
         "username": payload.get("username"),
-        "role": payload.get("role"),
     }
 
 
@@ -414,7 +408,7 @@ def build_user_response(user: User) -> UserResponse:
         id=str(user.id),
         email=user.email,
         username=user.username,
-        role=user.role.value,
+        role=None,
     )
 
 

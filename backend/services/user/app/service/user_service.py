@@ -34,7 +34,7 @@ async def read_current_user_profile(
         id=str(user.id),
         username=user.username,
         email=user.email,
-        role=user.role.value,
+        role=None,
         avatar=user.avatar,
         projects_assigned=0,
         issues_metrics=IssueMetrics(open=0, in_progress=0, done=0),

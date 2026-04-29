@@ -100,7 +100,6 @@ def create_token(
     *,
     subject: str,
     email: str,
-    role: str,
     token_type: str,
     username: str | None = None,
 ) -> tuple[str, str, datetime]:
@@ -116,7 +115,6 @@ def create_token(
     payload = {
         "sub": subject,
         "email": email,
-        "role": role,
         "token_type": token_type,
         "iss": settings.JWT_ISSUER,
         "aud": settings.JWT_AUDIENCE,

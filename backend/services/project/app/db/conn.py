@@ -22,7 +22,7 @@ DATABASE_URL = (
 )
 
 Base = declarative_base()
-engine = create_async_engine(DATABASE_URL)
+engine = create_async_engine(DATABASE_URL, connect_args={"ssl": False})
 AsyncSessionLocal = async_sessionmaker(engine, expire_on_commit=False)
 
 
