@@ -17,7 +17,7 @@ services:
     env_file:
       - ./.env
     ports:
-      - "7700:7700"
+      - "${MEILI_PORT}:${MEILI_PORT}"
     environment:
       - MEILI_MASTER_KEY=${MEILI_MASTER_KEY}
       - MEILI_ENV=development
