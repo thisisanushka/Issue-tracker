@@ -35,6 +35,12 @@ async def lifespan(app: FastAPI):
                 "ON users (google_sub)"
             )
         )
+        await conn.execute(
+            text(
+                "CREATE UNIQUE INDEX IF NOT EXISTS ix_users_username "
+                "ON users (username)"
+            )
+        )
         print("Database tables created")
     yield
 

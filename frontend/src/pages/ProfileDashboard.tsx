@@ -1,22 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-
-type IssueMetrics = {
-  open: number;
-  in_progress: number;
-  done: number;
-};
-
-type UserProfile = {
-  id: string;
-  username: string;
-  email: string;
-  role: string;
-  avatar: string | null;
-  projects_assigned: number;
-  issues_metrics: IssueMetrics;
-};
-
-const USER_SERVICE_BASE = import.meta.env.VITE_USER_SERVICE_BASE ?? "http://localhost:8003";
+import { getApiErrorMessage, getUserProfile, type UserProfile } from "../lib/api";
 
 function initials(name: string): string {
   return name.slice(0, 1).toUpperCase();
@@ -30,49 +13,17 @@ export function ProfileDashboard() {
   useEffect(() => {
     let isMounted = true;
 
-    async function fetchProfile(): Promise<Response> {
-      return fetch(`${USER_SERVICE_BASE}/api/v1/user/me`, {
-        method: "GET",
-        credentials: "include",
-      });
-    }
-
-    async function refreshSession(): Promise<boolean> {
-      const response = await fetch(`${USER_SERVICE_BASE}/api/v1/auth/refresh`, {
-        method: "POST",
-        credentials: "include",
-      });
-      return response.ok;
-    }
-
     async function loadProfile() {
       try {
         setLoading(true);
         setError(null);
-
-        let response = await fetchProfile();
-
-        if (response.status === 401) {
-          const refreshed = await refreshSession();
-          if (refreshed) {
-            response = await fetchProfile();
-          }
-        }
-
-        if (!response.ok) {
-          if (response.status === 401) {
-            throw new Error("Please sign in to view your profile.");
-          }
-          throw new Error(`Failed to load profile (${response.status})`);
-        }
-
-        const data = (await response.json()) as UserProfile;
+        const data = await getUserProfile();
         if (isMounted) {
           setProfile(data);
         }
       } catch (err) {
         if (isMounted) {
-          setError(err instanceof Error ? err.message : "Unknown error");
+          setError(getApiErrorMessage(err));
         }
       } finally {
         if (isMounted) {
