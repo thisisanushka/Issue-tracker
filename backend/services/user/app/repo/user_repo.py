@@ -5,7 +5,7 @@ These helpers keep query logic separate from route and service layers.
 
 from uuid import UUID
 
-from app.db.schemas.user import Role, User
+from app.db.schemas.user import User
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -47,14 +47,13 @@ async def create_google_user(
 ) -> User:
     """Create a new user initialized from Google identity claims.
 
-    The new account is assigned the default developer role.
+    Creates a user row from verified Google claims.
     """
     user = User(
         email=email,
         google_sub=google_sub,
         username=username,
         avatar=avatar,
-        role=Role.DEVELOPER,
     )
     db.add(user)
     await db.flush()
@@ -89,13 +88,12 @@ async def create_email_user(
 ) -> User:
     """Create a new user registered via email and password.
 
-    The new account is assigned the default developer role.
+    Creates a user row for credentials-based signup.
     """
     user = User(
         email=email,
         password=password_hash,
         username=username,
-        role=Role.DEVELOPER,
     )
     db.add(user)
     await db.flush()

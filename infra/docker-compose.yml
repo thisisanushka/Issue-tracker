@@ -10,7 +10,7 @@ services:
       - "54320:5432"
     volumes:
       - postgres_vol:/var/lib/postgresql/data
-      - ./init:/docker-entrypoint-initdb.d
+      - ./init/init.sql:/docker-entrypoint-initdb.d/init.sql:ro
 
   search_engine:
     image: getmeili/meilisearch:v1.7

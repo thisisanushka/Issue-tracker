@@ -17,7 +17,7 @@ class UserProfileResponse(BaseModel):
     id: str
     username: str
     email: str
-    role: str
+    role: str | None = None
     avatar: str | None
     projects_assigned: int
     issues_metrics: IssueMetrics

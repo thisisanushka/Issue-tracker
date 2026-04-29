@@ -1,19 +1,10 @@
 """User schema definitions used by authentication and authorization flows."""
 
-import enum
 import uuid
 
 from app.db.conn import Base
 from sqlalchemy import Column, DateTime, String, func
-from sqlalchemy import Enum as SAEnum
 from sqlalchemy.dialects.postgresql import UUID
-
-
-class Role(enum.Enum):
-    """Application roles assigned to user accounts."""
-
-    DEVELOPER = "DEVELOPER"
-    OWNER = "OWNER"
 
 
 class User(Base):
@@ -30,7 +21,6 @@ class User(Base):
     email = Column(String, unique=True, index=True)
     google_sub = Column(String, unique=True, index=True, nullable=True)
     avatar = Column(String)
-    role = Column(SAEnum(Role), default=Role.DEVELOPER)
 
     created_at = Column(DateTime(timezone=False), server_default=func.now())
     updated_at = Column(
