@@ -8,8 +8,8 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 async def get_user_projects(db: AsyncSession, user_id: UUID) -> list[Project]:
     result = await db.execute(
-        select(Project.id, Project.title)
-        .join(ProjectMember, ProjectMember.project_id == Project.id)
+        select(Project)
+        .join(ProjectMember, ProjectMember.project_id == Project.project_id)
         .where(ProjectMember.user_id == user_id)
     )
     return list(result.scalars().all())

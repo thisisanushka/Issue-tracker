@@ -1,21 +1,20 @@
 from typing import Annotated
 
+from app.core.dependencies import get_current_user_dep
 from app.db.conn import get_db
 from app.models.analytics import (
     AnalyticsRequest,
     AnalyticsResponse,
     ListProjectResponse,
 )
-from fastapi import APIRouter, Body, Depends
-from sqlalchemy.ext.asyncio import AsyncSession
-
-from backend.services.project.app.core.dependencies import get_current_user_dep
-from backend.services.project.app.service.analytics import (
+from app.service.analytics import (
     get_analytics,
     get_project_list_for_user,
 )
+from fastapi import APIRouter, Body, Depends
+from sqlalchemy.ext.asyncio import AsyncSession
 
-router = APIRouter(prefix="/projects", tags=["analytics"])
+router = APIRouter(prefix="/analytics", tags=["analytics"])
 
 # dependencies
 DbDep = Annotated[AsyncSession, Depends(get_db)]
@@ -24,14 +23,11 @@ CurrentUserDep = Annotated[dict, Depends(get_current_user_dep)]  # noqa : F401
 
 @router.get("/u", response_model=ListProjectResponse)
 async def get_project(current_user: CurrentUserDep, conn: DbDep = DbDep):
-    try:
-        data = await get_project_list_for_user(current_user, conn)
-        return ListProjectResponse(projects=data)
-    except Exception:
-        ...
+    data = await get_project_list_for_user(current_user, conn)
+    return ListProjectResponse(projects=data)
 
 
-@router.get("/{project_id}/analytics")
+@router.post("/{project_id}")
 async def get_project_analytics(
     project_id: str,
     body: Annotated[AnalyticsRequest, Body()],
@@ -51,4 +47,4 @@ async def get_project_analytics(
         AnalyticsResponse with total count and breakdowns by status/priority/type
     """
     data = await get_analytics(project_id, current_user, conn, body.model_dump())
-    return data
+    return AnalyticsResponse(**data)
