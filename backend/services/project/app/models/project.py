@@ -3,10 +3,24 @@
 These are the data contracts for HTTP communication.
 """
 
-from datetime import datetime
+from datetime import UTC, datetime
 from uuid import UUID
 
-from pydantic import BaseModel, ConfigDict
+from pydantic import BaseModel, ConfigDict, field_serializer, field_validator
+
+
+def _normalize_to_utc_datetime(value: object) -> datetime:
+    """Normalize datetime-like values to timezone-aware UTC datetimes."""
+    if isinstance(value, datetime):
+        if value.tzinfo is None:
+            return value.replace(tzinfo=UTC)
+        return value.astimezone(UTC)
+    return value
+
+
+def _serialize_utc_datetime(value: datetime) -> str:
+    """Serialize UTC datetime with a stable ISO-8601 Z suffix."""
+    return _normalize_to_utc_datetime(value).isoformat().replace("+00:00", "Z")
 
 
 class ProjectCreateRequest(BaseModel):
@@ -42,6 +56,15 @@ class ProjectListResponse(BaseModel):
     total_issues: int
     created_at: datetime
 
+    @field_validator("created_at", mode="before")
+    @classmethod
+    def normalize_created_at(cls, v: object) -> datetime:
+        return _normalize_to_utc_datetime(v)
+
+    @field_serializer("created_at", when_used="json")
+    def serialize_created_at(self, value: datetime) -> str:
+        return _serialize_utc_datetime(value)
+
     model_config = ConfigDict(from_attributes=True)
 
 
@@ -69,6 +92,15 @@ class ProjectDetailResponse(BaseModel):
     total_issues: int
     created_at: datetime
     updated_at: datetime
+
+    @field_validator("created_at", "updated_at", mode="before")
+    @classmethod
+    def normalize_timestamps(cls, v: object) -> datetime:
+        return _normalize_to_utc_datetime(v)
+
+    @field_serializer("created_at", "updated_at", when_used="json")
+    def serialize_timestamps(self, value: datetime) -> str:
+        return _serialize_utc_datetime(value)
 
     model_config = ConfigDict(from_attributes=True)
 

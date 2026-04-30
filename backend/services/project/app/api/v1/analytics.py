@@ -47,4 +47,4 @@ async def get_project_analytics(
         AnalyticsResponse with total count and breakdowns by status/priority/type
     """
     data = await get_analytics(project_id, current_user, conn, body.model_dump())
-    return AnalyticsResponse(**data)
+    return data

@@ -2,6 +2,8 @@
 Database operations for issues.
 """
 
+from datetime import UTC, datetime
+
 from app.db.schemas.comment import Comment
 from app.db.schemas.issue import Issue
 from app.db.schemas.project import Project
@@ -62,6 +64,13 @@ async def get_comments_for_issue(
 
 async def create_issue(db: AsyncSession, **kwargs) -> Issue:
     """Create a new issue."""
+    due_date = kwargs.get("due_date")
+    if isinstance(due_date, datetime):
+        if due_date.tzinfo is None:
+            kwargs["due_date"] = due_date.replace(tzinfo=UTC)
+        else:
+            kwargs["due_date"] = due_date.astimezone(UTC)
+
     issue = Issue(**kwargs)
     db.add(issue)
     await db.flush()

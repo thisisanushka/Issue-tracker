@@ -22,7 +22,7 @@ class User(Base):
     google_sub = Column(String, unique=True, index=True, nullable=True)
     avatar = Column(String)
 
-    created_at = Column(DateTime(timezone=False), server_default=func.now())
+    created_at = Column(DateTime(timezone=True), server_default=func.now())
     updated_at = Column(
-        DateTime(timezone=False), server_default=func.now(), onupdate=func.now()
+        DateTime(timezone=True), server_default=func.now(), onupdate=func.now()
     )

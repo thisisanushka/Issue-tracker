@@ -13,7 +13,7 @@ class Comment(Base):
     author_id = Column(UUID(as_uuid=True), nullable=False)
     body = Column(String)
 
-    created_at = Column(DateTime(timezone=False), server_default=func.now())
+    created_at = Column(DateTime(timezone=True), server_default=func.now())
     updated_at = Column(
-        DateTime(timezone=False), server_default=func.now(), onupdate=func.now()
+        DateTime(timezone=True), server_default=func.now(), onupdate=func.now()
     )

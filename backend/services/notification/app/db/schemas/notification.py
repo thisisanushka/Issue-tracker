@@ -24,7 +24,7 @@ class Notification(Base):
     body = Column(String)
     type = Column(SAEnum(NotifacationType), nullable=False)
     avatar = Column(String)
-    created_at = Column(DateTime(timezone=False), server_default=func.now())
+    created_at = Column(DateTime(timezone=True), server_default=func.now())
     updated_at = Column(
-        DateTime(timezone=False), server_default=func.now(), onupdate=func.now()
+        DateTime(timezone=True), server_default=func.now(), onupdate=func.now()
     )

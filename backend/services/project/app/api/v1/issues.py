@@ -27,39 +27,74 @@ from app.service.issue_service import (
     get_paginated_comments,
     update_issue_fields,
 )
-from fastapi import APIRouter, Depends, Query
+from fastapi import APIRouter, Depends, Path, Query
 from sqlalchemy.ext.asyncio import AsyncSession
 
-router = APIRouter(prefix="/{project_id}/issues", tags=["Issues"])
+router = APIRouter(tags=["Issues"])
 
-DbSession = Annotated[AsyncSession, Depends(get_db)]
+ProjectIdParam = Annotated[
+    str,
+    Path(min_length=1, description="Project identifier"),
+]
+IssueIdParam = Annotated[
+    str,
+    Path(min_length=1, description="Issue identifier"),
+]
+IssueCommentLimitParam = Annotated[
+    int,
+    Path(ge=1, le=100, description="Maximum number of comments to return"),
+]
+CommentLimitQueryParam = Annotated[
+    int,
+    Query(ge=1, le=100, description="Inline comments limit for issue detail"),
+]
+CommentOffsetQueryParam = Annotated[
+    int,
+    Query(ge=0, description="Pagination offset"),
+]
 
 
-@router.get("", response_model=list[IssueResponse])
+@router.get(
+    "/{project_id}/issues",
+    response_model=list[IssueResponse],
+    summary="List Project Issues",
+)
 async def list_issues(
-    project_id: str,
-    db: DbSession,
+    project_id: ProjectIdParam,
+    db: Annotated[AsyncSession, Depends(get_db)],
 ) -> list[IssueResponse]:
+    """Return all issues for the given project."""
     return await get_all_issues(db, project_id=project_id)
 
 
-@router.post("/create", response_model=IssueResponse, status_code=201)
-async def create_issue(
-    project_id: str,
+@router.post(
+    "/{project_id}/issues/create",
+    response_model=IssueResponse,
+    status_code=201,
+    summary="Create Issue",
+)
+async def create_issue_endpoint(
+    project_id: ProjectIdParam,
     body: CreateIssueRequest,
-    db: DbSession,
+    db: Annotated[AsyncSession, Depends(get_db)],
 ) -> IssueResponse:
+    """Create a new issue in the given project."""
     return await create_new_issue(db, project_id=project_id, body=body)
 
 
-@router.get("/{issue_id}", response_model=IssueResponse)
-async def get_issue(
-    project_id: str,
-    issue_id: str,
-    db: DbSession,
-    comment_limit: int = Query(default=20, ge=1, le=100),
-    comment_offset: int = Query(default=0, ge=0),
+@router.get(
+    "/{project_id}/issues/{issue_id}",
+    response_model=IssueResponse,
+    summary="Get Issue Details",
+)
+async def get_issue_endpoint(
+    project_id: ProjectIdParam,
+    issue_id: IssueIdParam,
+    db: Annotated[AsyncSession, Depends(get_db)],
+    comment_limit: CommentLimitQueryParam = 20,
+    comment_offset: CommentOffsetQueryParam = 0,
 ) -> IssueResponse:
+    """Return one issue with an inline page of comments."""
     return await get_issue_detail(
         db,
         project_id=project_id,
@@ -69,14 +104,19 @@ async def get_issue(
     )
 
 
-@router.get("/{issue_id}/comment/{lim}", response_model=PaginatedCommentsResponse)
+@router.get(
+    "/{project_id}/issues/{issue_id}/comment/{lim}",
+    response_model=PaginatedCommentsResponse,
+    summary="Get Issue Comments",
+)
 async def get_issue_comments(
-    project_id: str,
-    issue_id: str,
-    lim: int,
-    db: DbSession,
-    offset: int = Query(default=0, ge=0),
+    project_id: ProjectIdParam,
+    issue_id: IssueIdParam,
+    lim: IssueCommentLimitParam,
+    db: Annotated[AsyncSession, Depends(get_db)],
+    offset: CommentOffsetQueryParam = 0,
 ) -> PaginatedCommentsResponse:
+    """Return paginated comments for a single issue."""
     return await get_paginated_comments(
         db,
         project_id=project_id,
@@ -86,13 +126,18 @@ async def get_issue_comments(
     )
 
 
-@router.patch("/{issue_id}", response_model=IssueResponse)
-async def patch_issue(
-    project_id: str,
-    issue_id: str,
+@router.patch(
+    "/{project_id}/issues/{issue_id}",
+    response_model=IssueResponse,
+    summary="Patch Issue",
+)
+async def patch_issue_endpoint(
+    project_id: ProjectIdParam,
+    issue_id: IssueIdParam,
     body: UpdateIssueRequest,
-    db: DbSession,
+    db: Annotated[AsyncSession, Depends(get_db)],
 ) -> IssueResponse:
+    """Partially update issue fields."""
     return await update_issue_fields(
         db,
         project_id=project_id,
