@@ -23,6 +23,11 @@ class Settings(BaseSettings):
     DB_PORT: str = "5432"
     DB_NAME: str = "user_db"
 
+    REDIS_HOST: str = "localhost"
+    REDIS_PORT: int = 6379
+    REDIS_DB: int = 0
+    REDIS_PASSWORD: str = ""
+
     GOOGLE_CLIENT_ID: str = ""
     GOOGLE_CLIENT_SECRET: str = ""
     GOOGLE_REDIRECT_URI: str = "http://localhost:8003/api/v1/auth/google/callback"
