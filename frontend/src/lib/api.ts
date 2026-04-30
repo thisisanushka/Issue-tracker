@@ -253,3 +253,32 @@ export async function getUserProfile(): Promise<UserProfile> {
 export async function postLogout(): Promise<void> {
   await api.post("/auth/logout");
 }
+
+/**
+ * Payload for creating a new issue.
+ */
+export type CreateIssuePayload = {
+  title: string;
+  description: string | null;
+  issue_type: string;
+  reporter_id: string;
+  reporter_name: string;
+};
+
+/**
+ * Calls backend to create an issue.
+ */
+export async function createIssue(projectId: string, payload: CreateIssuePayload) {
+  const res = await fetch(
+    `${import.meta.env.VITE_PROJECT_API_BASE_URL}/projects/${projectId}/issues/create`,
+    {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify(payload),
+    },
+  );
+
+  return res.json();
+}
