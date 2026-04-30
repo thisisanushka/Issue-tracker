@@ -9,6 +9,7 @@ from contextlib import asynccontextmanager
 import app.db.schemas  # noqa: F401 — load models so Base.metadata is populated
 from app.api.v1 import router as v1_router
 from app.core.config import settings
+from app.core.redis_client import close_redis, init_redis
 from app.core.security import build_jwks
 from app.db.conn import Base, engine
 from app.exceptions.handlers import register_exception_handlers
@@ -19,10 +20,11 @@ from sqlalchemy import text
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
-    """Initialize database schema and lightweight startup migrations.
+    """Initialise database schema and Redis connection pool on startup.
 
-    Executed once at app startup to ensure required auth-related structures
-    exist.
+    Runs once at application boot. Database schema migrations are applied
+    idempotently, then the Redis pool is opened and verified with a ping.
+    Both resources are released on shutdown.
     """
     async with engine.begin() as conn:
         await conn.run_sync(Base.metadata.create_all)
@@ -42,7 +44,14 @@ async def lifespan(app: FastAPI):
             )
         )
         print("Database tables created")
+
+    await init_redis()
+    print("Redis connection established")
+
     yield
+
+    await close_redis()
+    print("Redis connection closed")
 
 
 app = FastAPI(
