@@ -7,16 +7,24 @@ from urllib.parse import urlencode
 from uuid import UUID
 
 from app.core.config import settings
+from app.core.oauth import (
+    OAuthError,
+    build_google_authorization_url,
+    exchange_code_for_tokens,
+    verify_google_id_token,
+)
 from app.core.security import (
     cookie_max_age_seconds,
     create_token,
+    generate_nonce,
+    generate_state,
     hash_password,
     parse_token_cookie,
     refresh_token_fingerprint,
     verify_password,
 )
 from app.db.schemas.user import User
-from app.models.auth import AuthResult, SessionTokens, UserResponse
+from app.models.auth import AuthResult, GoogleLoginContext, SessionTokens, UserResponse
 from app.repo.redis_token_repo import (
     delete_refresh_token,
     get_refresh_token,
@@ -24,11 +32,17 @@ from app.repo.redis_token_repo import (
 )
 from app.repo.user_repo import (
     create_email_user,
+    create_google_user,
     get_user_by_email,
     get_user_by_username,
+    update_google_profile,
 )
 from fastapi import HTTPException, status
 from sqlalchemy.ext.asyncio import AsyncSession
+
+# ========================
+# TOKEN HANDLING
+# ========================
 
 
 async def issue_session_tokens_from_claims(
@@ -113,6 +127,119 @@ async def revoke_refresh_token_from_cookie(refresh_token: str | None) -> None:
     await delete_refresh_token(fingerprint)
 
 
+# ========================
+# GOOGLE AUTH
+# ========================
+
+
+def prepare_google_login() -> GoogleLoginContext:
+    """Prepare Google OAuth redirect."""
+    if not settings.GOOGLE_CLIENT_ID or not settings.GOOGLE_CLIENT_SECRET:
+        raise HTTPException(
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            detail="Google OAuth credentials are not configured",
+        )
+
+    state = generate_state()
+    nonce = generate_nonce()
+    return GoogleLoginContext(
+        authorization_url=build_google_authorization_url(state=state, nonce=nonce),
+        state=state,
+        nonce=nonce,
+    )
+
+
+async def resolve_google_claims(
+    *,
+    code: str | None,
+    state: str | None,
+    expected_state: str | None,
+    nonce: str | None,
+) -> dict[str, Any]:
+    """Validate callback parameters and return verified Google claims."""
+    if not code or not state or not expected_state or not nonce:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Missing OAuth callback parameters",
+        )
+
+    if state != expected_state:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="OAuth state validation failed",
+        )
+
+    try:
+        token_data = await exchange_code_for_tokens(code)
+        id_token = token_data.get("id_token")
+
+        if not id_token:
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail="Google token response missing id_token",
+            )
+
+        return verify_google_id_token(id_token, nonce=nonce)
+    except OAuthError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail=str(exc),
+        ) from exc
+
+
+async def authenticate_google_callback(
+    db: AsyncSession,
+    *,
+    code: str | None,
+    state: str | None,
+    expected_state: str | None,
+    nonce: str | None,
+) -> AuthResult:
+    """Handle Google callback."""
+    try:
+        claims = await resolve_google_claims(
+            code=code,
+            state=state,
+            expected_state=expected_state,
+            nonce=nonce,
+        )
+
+        email = claims["email"].lower()
+        google_sub = claims["sub"]
+        avatar = claims.get("picture")
+
+        user = await get_user_by_email(db, email)
+        if user is None:
+            username = email.split("@")[0]
+            user = await create_google_user(
+                db,
+                email=email,
+                google_sub=google_sub,
+                username=username,
+                avatar=avatar,
+            )
+        else:
+            user = await update_google_profile(
+                db,
+                user=user,
+                google_sub=google_sub,
+                avatar=avatar,
+            )
+
+        tokens = await issue_session_tokens(user)
+        await db.commit()
+        return AuthResult(user=user, tokens=tokens)
+
+    except Exception:
+        await db.rollback()
+        raise
+
+
+# ========================
+# USER AUTH
+# ========================
+
+
 def _normalize_username_seed(seed: str) -> str:
     """Normalize username."""
     normalized = re.sub(r"[^a-z0-9]+", "", seed.lower())
@@ -141,6 +268,7 @@ async def signup_user(
         password_hash=hash_password(password),
         username=username,
     )
+
     tokens = await issue_session_tokens(user)
     await db.commit()
     return AuthResult(user=user, tokens=tokens)
@@ -167,7 +295,7 @@ async def signin_user(
 
 
 async def refresh_user_session(refresh_token: str | None) -> SessionTokens:
-    """Refresh session using redis-based token rotation."""
+    """Refresh session using redis-based rotation."""
     if not refresh_token:
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
@@ -183,6 +311,11 @@ async def refresh_user_session(refresh_token: str | None) -> SessionTokens:
         ) from exc
 
     return tokens
+
+
+# ========================
+# RESPONSE HELPERS
+# ========================
 
 
 def set_auth_cookies(response: Any, *, access_token: str, refresh_token: str) -> None:
@@ -210,7 +343,7 @@ def set_auth_cookies(response: Any, *, access_token: str, refresh_token: str) ->
 
 
 def clear_auth_cookies(response: Any) -> None:
-    """Clear auth cookies."""
+    """Clear cookies."""
     response.delete_cookie("access_token", path="/", domain=settings.COOKIE_DOMAIN)
     response.delete_cookie(
         "refresh_token", path="/api/v1/auth", domain=settings.COOKIE_DOMAIN
@@ -218,7 +351,7 @@ def clear_auth_cookies(response: Any) -> None:
 
 
 def build_user_response(user: User) -> UserResponse:
-    """Build response."""
+    """Build user response."""
     return UserResponse(
         id=str(user.id),
         email=user.email,
@@ -228,6 +361,6 @@ def build_user_response(user: User) -> UserResponse:
 
 
 def error_redirect_url(message: str) -> str:
-    """Build error redirect."""
+    """Build error redirect URL."""
     query = urlencode({"error": message})
     return f"{settings.FRONTEND_ERROR_REDIRECT_URL}?{query}"
