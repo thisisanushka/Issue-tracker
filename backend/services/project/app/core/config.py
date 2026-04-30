@@ -11,6 +11,8 @@ class Settings(BaseSettings):
     DB_HOST: str = "localhost"
     DB_PORT: str = "5432"
     DB_NAME: str = "postgres_db"
+    ALLOWED_ORIGINS: list[str] = ["http://localhost:5173"]
+    DEBUG: bool = False
 
     model_config = SettingsConfigDict(env_file=".env")
 

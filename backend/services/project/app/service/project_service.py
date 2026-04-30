@@ -1,0 +1,92 @@
+"""Service layer for project business logic."""
+
+from typing import Any
+from uuid import UUID
+
+from app.db.schemas.project import Project, ProjectMember, ProjectRole
+from app.models.project import (
+    ProjectCreateRequest,
+    ProjectDetailResponse,
+    ProjectListResponse,
+)
+from app.repo.project_repo import (
+    add_member,
+    create_project_in_db,
+    get_membership,
+    get_project_by_id,
+    get_user_projects,
+)
+from fastapi import HTTPException, status
+from sqlalchemy.ext.asyncio import AsyncSession
+
+
+def _generate_project_id(title: str, row_id: int) -> str:
+    clean_title = "".join(title.split())
+    prefix = (clean_title[:3] or "PRJ").upper()
+    return f"{prefix}-{row_id}"
+
+
+async def create_project_service(
+    db: AsyncSession,
+    current_user: dict[str, Any],
+    payload: ProjectCreateRequest,
+) -> ProjectDetailResponse:
+    user_id = UUID(str(current_user["sub"]))
+    project = Project(
+        project_id=None,
+        title=payload.title,
+        description=payload.description or "",
+        owner_id=user_id,
+        owner_username=current_user["username"],
+        total_issues=0,
+    )
+
+    await create_project_in_db(db, project)
+    await db.flush()
+
+    # id is now the autoincrement PK — Postgres populates it after flush()
+    project.project_id = _generate_project_id(project.title, project.id)
+
+    owner_member = ProjectMember(
+        project_id=project.project_id,
+        user_id=user_id,
+        username=current_user.get("username", ""),
+        user_email=current_user.get("email", ""),
+        role=ProjectRole.OWNER,
+    )
+    await add_member(db, owner_member)
+
+    await db.commit()
+    await db.refresh(project)
+    return ProjectDetailResponse.model_validate(project, from_attributes=True)
+
+
+async def list_user_projects(
+    db: AsyncSession, current_user: dict[str, Any]
+) -> list[ProjectListResponse]:
+    user_id = UUID(str(current_user["sub"]))
+    projects = await get_user_projects(db, user_id)
+    return [
+        ProjectListResponse.model_validate(p, from_attributes=True) for p in projects
+    ]
+
+
+async def get_project_detail(
+    db: AsyncSession, project_id: str, current_user: dict[str, Any]
+) -> ProjectDetailResponse:
+    user_id = UUID(str(current_user["sub"]))
+    project = await get_project_by_id(db, project_id)
+    if not project:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Project not found",
+        )
+
+    membership = await get_membership(db, project_id, user_id)
+    if not membership:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Project not found",
+        )
+
+    return ProjectDetailResponse.model_validate(project, from_attributes=True)

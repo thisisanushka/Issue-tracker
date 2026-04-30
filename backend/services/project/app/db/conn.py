@@ -1,24 +1,10 @@
-import os
-from pathlib import Path
-
-from dotenv import load_dotenv
+from app.core.config import settings
 from sqlalchemy.ext.asyncio import async_sessionmaker, create_async_engine
 from sqlalchemy.orm import declarative_base
 
-_SRC_DIR = Path(__file__).resolve().parent.parent
-_SERVICE_ROOT = _SRC_DIR.parent
-
-for _env in (_SERVICE_ROOT / ".env", _SRC_DIR / ".env", Path(".env")):
-    load_dotenv(_env)
-
-_pg_user = os.getenv("DB_USERNAME", "postgres")
-_pg_pass = os.getenv("DB_PASSWORD", "postgres")
-_pg_host = os.getenv("DB_HOST", "localhost")
-_pg_port = os.getenv("DB_PORT", "5432")
-_pg_db = os.getenv("DB_NAME", "postgres_db")
-
 DATABASE_URL = (
-    f"postgresql+asyncpg://{_pg_user}:{_pg_pass}@{_pg_host}:{_pg_port}/{_pg_db}"
+    f"postgresql+asyncpg://{settings.DB_USERNAME}:{settings.DB_PASSWORD}"
+    f"@{settings.DB_HOST}:{settings.DB_PORT}/{settings.DB_NAME}"
 )
 
 Base = declarative_base()
