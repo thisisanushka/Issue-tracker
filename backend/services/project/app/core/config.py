@@ -3,6 +3,9 @@ from pathlib import Path
 from pydantic import model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
+SERVICE_ROOT = Path(__file__).resolve().parents[2]
+APP_ROOT = SERVICE_ROOT / "app"
+
 
 class Settings(BaseSettings):
     PROJECT_NAME: str = "Project_Service"
@@ -14,15 +17,21 @@ class Settings(BaseSettings):
     ALLOWED_ORIGINS: list[str] = ["http://localhost:5173"]
     DEBUG: bool = False
 
-    model_config = SettingsConfigDict(env_file=".env")
+    model_config = SettingsConfigDict(
+        env_file=(APP_ROOT / ".env", SERVICE_ROOT / ".env"),
+        extra="ignore",
+    )
 
     @model_validator(mode="before")
     def load_env_file(cls, values):
-        env_path = Path(__file__).parent.parent.parent.parent / ".env"
-        if env_path.exists():
+        for env_path in (APP_ROOT / ".env", SERVICE_ROOT / ".env"):
+            if not env_path.exists():
+                continue
+
             from dotenv import load_dotenv
 
             load_dotenv(env_path)
+            break
         return values
 
 
