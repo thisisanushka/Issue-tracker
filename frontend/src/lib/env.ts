@@ -33,3 +33,10 @@ export function getFrontendErrorRedirectPath(): string {
   const v = import.meta.env.VITE_FRONTEND_ERROR_REDIRECT_PATH;
   return typeof v === "string" && v.trim() !== "" ? v.trim() : "/auth/error";
 }
+
+/**
+ * Returns project API base URL from environment variables.
+ */
+export function getProjectApiBaseUrl(): string {
+  return import.meta.env.VITE_PROJECT_API_BASE_URL;
+}
