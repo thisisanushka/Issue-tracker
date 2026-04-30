@@ -48,7 +48,7 @@ class Issue(Base):
     project_id = Column(String, nullable=False, index=True)
     parent_id = Column(String, index=True)
 
-    title = Column(String, unique=True, index=True)
+    title = Column(String, index=True)
     description = Column(String)
 
     issue_type = Column(SAEnum(IssueType), default=IssueType.TASK)
@@ -60,11 +60,11 @@ class Issue(Base):
     assignee_id = Column(UUID(as_uuid=True))
     assignee_name = Column(String)
 
-    due_date = Column(DateTime(timezone=False))
+    due_date = Column(DateTime(timezone=True))
 
-    created_at = Column(DateTime(timezone=False), server_default=func.now())
+    created_at = Column(DateTime(timezone=True), server_default=func.now())
     updated_at = Column(
-        DateTime(timezone=False), server_default=func.now(), onupdate=func.now()
+        DateTime(timezone=True), server_default=func.now(), onupdate=func.now()
     )
 
 
@@ -72,5 +72,5 @@ class IssueLabel(Base):
     __tablename__ = "issue_labels"
 
     id = Column(UUID(as_uuid=True), default=uuid.uuid4, primary_key=True, index=True)
-    issue_id = Column(String, primary_key=True, index=True)
+    issue_id = Column(String, index=True)
     label = Column(String)
