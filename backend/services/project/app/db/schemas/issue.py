@@ -43,9 +43,9 @@ class Priority(enum.Enum):
 class Issue(Base):
     __tablename__ = "issues"
 
-    id = Column(Integer, index=True, autoincrement=True)
-    issue_id = Column(String, primary_key=True, index=True)
-    project_id = Column(String, primary_key=True, index=True)
+    id = Column(Integer, primary_key=True, autoincrement=True, index=True)
+    issue_id = Column(String, unique=True, nullable=True, index=True)
+    project_id = Column(String, nullable=False, index=True)
     parent_id = Column(String, index=True)
 
     title = Column(String, unique=True, index=True)

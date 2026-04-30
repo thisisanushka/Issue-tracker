@@ -1,6 +1,7 @@
 from contextlib import asynccontextmanager
 
 import app.db.schemas  # noqa: F401 — load models so Base.metadata is populated
+from app.api.v1.project import router as project_router
 from app.core.config import settings
 from app.db.conn import Base, engine
 from app.exceptions.handlers import register_exception_handlers
@@ -26,11 +27,14 @@ register_exception_handlers(app)
 # Middleware for CORS configuration
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["*"],
+    allow_origins=settings.ALLOWED_ORIGINS,
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
 )
+
+# Include routers
+app.include_router(project_router, prefix="/api/v1")
 
 
 @app.get("/health", tags=["Health Check"])

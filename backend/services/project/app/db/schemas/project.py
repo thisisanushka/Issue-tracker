@@ -15,9 +15,9 @@ class ProjectRole(enum.Enum):
 class Project(Base):
     __tablename__ = "projects"
 
-    id = Column(Integer, index=True, autoincrement=True)
-    project_id = Column(String, primary_key=True, index=True)
-    title = Column(String, unique=True, index=True)
+    id = Column(Integer, primary_key=True, autoincrement=True, index=True)
+    project_id = Column(String, unique=True, nullable=True, index=True)
+    title = Column(String, index=True)
     description = Column(String)
 
     owner_id = Column(UUID(as_uuid=True))
