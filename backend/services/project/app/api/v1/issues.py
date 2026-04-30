@@ -5,14 +5,12 @@ All routes share the prefix /api/v1/{project_id}/issues.
 
 Route map
 ---------
-GET    /{project_id}/issues
-POST   /{project_id}/issues/create
-GET    /{project_id}/issues/{issue_id}
-GET    /{project_id}/issues/{issue_id}/comment/{lim}
-PATCH  /{project_id}/issues/{issue_id}
+GET    /{project_id}/issues                        → list all issues for a project
+POST   /{project_id}/issues/create                 → create a new issue
+GET    /{project_id}/issues/{issue_id}             → get issue details with comments
+GET    /{project_id}/issues/{issue_id}/comment/{lim} → get paginated comments (existing)
 """
 
-from datetime import datetime
 from typing import Annotated
 
 from app.db.conn import get_db
@@ -25,7 +23,6 @@ from app.models.issue import (
 from app.service.issue_service import (
     create_new_issue,
     get_all_issues,
-    get_filtered_issues,
     get_issue_detail,
     get_paginated_comments,
     update_issue_fields,
@@ -42,29 +39,7 @@ DbSession = Annotated[AsyncSession, Depends(get_db)]
 async def list_issues(
     project_id: str,
     db: DbSession,
-    status: Annotated[str | None, Query()] = None,
-    assignee: Annotated[str | None, Query()] = None,
-    priority: Annotated[str | None, Query()] = None,
-    label: Annotated[str | None, Query()] = None,
-    created_at: Annotated[datetime | None, Query()] = None,
-    updated_at: Annotated[datetime | None, Query()] = None,
-):
-    """Get all issues for a project (with optional filters)."""
-
-    has_filters = any([status, assignee, priority, label, created_at, updated_at])
-
-    if has_filters:
-        return await get_filtered_issues(
-            db,
-            project_id=project_id,
-            status=status,
-            assignee=assignee,
-            priority=priority,
-            label=label,
-            created_at=created_at,
-            updated_at=updated_at,
-        )
-
+) -> list[IssueResponse]:
     return await get_all_issues(db, project_id=project_id)
 
 
@@ -73,8 +48,7 @@ async def create_issue(
     project_id: str,
     body: CreateIssueRequest,
     db: DbSession,
-):
-    """Create a new issue."""
+) -> IssueResponse:
     return await create_new_issue(db, project_id=project_id, body=body)
 
 
@@ -85,8 +59,7 @@ async def get_issue(
     db: DbSession,
     comment_limit: int = Query(default=20, ge=1, le=100),
     comment_offset: int = Query(default=0, ge=0),
-):
-    """Get issue details with comments."""
+) -> IssueResponse:
     return await get_issue_detail(
         db,
         project_id=project_id,
@@ -103,8 +76,7 @@ async def get_issue_comments(
     lim: int,
     db: DbSession,
     offset: int = Query(default=0, ge=0),
-):
-    """Get paginated comments for an issue."""
+) -> PaginatedCommentsResponse:
     return await get_paginated_comments(
         db,
         project_id=project_id,
@@ -120,8 +92,7 @@ async def patch_issue(
     issue_id: str,
     body: UpdateIssueRequest,
     db: DbSession,
-):
-    """Update issue fields."""
+) -> IssueResponse:
     return await update_issue_fields(
         db,
         project_id=project_id,
