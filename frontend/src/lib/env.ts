@@ -1,0 +1,35 @@
+function requiredEnv(name: keyof ImportMetaEnv): string {
+  const value = import.meta.env[name];
+  if (typeof value !== "string" || value.trim() === "") {
+    if (import.meta.env.DEV) {
+      throw new Error(
+        `Missing or empty environment variable: ${name}. Copy .env.example to .env and set values.`,
+      );
+    }
+    return "";
+  }
+  return value.trim();
+}
+
+/** API root including version prefix, e.g. http://localhost:8003/api/v1 */
+export function getApiBaseUrl(): string {
+  return requiredEnv("VITE_API_BASE_URL");
+}
+
+export function getAppName(): string {
+  return requiredEnv("VITE_APP_NAME");
+}
+
+export function getGoogleLoginUrl(): string {
+  return requiredEnv("VITE_GOOGLE_LOGIN_URL");
+}
+
+export function getFrontendSuccessRedirectPath(): string {
+  const v = import.meta.env.VITE_FRONTEND_SUCCESS_REDIRECT_PATH;
+  return typeof v === "string" && v.trim() !== "" ? v.trim() : "/";
+}
+
+export function getFrontendErrorRedirectPath(): string {
+  const v = import.meta.env.VITE_FRONTEND_ERROR_REDIRECT_PATH;
+  return typeof v === "string" && v.trim() !== "" ? v.trim() : "/auth/error";
+}

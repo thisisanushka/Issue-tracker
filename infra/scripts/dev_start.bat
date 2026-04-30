@@ -11,6 +11,49 @@ if errorlevel 1 (
   pip install uv
 )
 
+REM Ensure PostgreSQL is up before backend services start
+where docker >nul 2>nul
+if errorlevel 1 (
+  echo Docker CLI not found. Start Docker Desktop and install docker CLI.
+  popd
+  exit /b 1
+)
+
+echo.
+echo Starting PostgreSQL container...
+docker compose -f "%REPO_ROOT%\infra\docker-compose.yml" up -d postgres_db >nul
+
+set "DB_READY=0"
+for /l %%I in (1,1,30) do (
+  docker exec postgres_db pg_isready -U postgres -d postgres >nul 2>nul
+  if !errorlevel! equ 0 (
+    set "DB_READY=1"
+    goto :db_ready
+  )
+  timeout /t 1 /nobreak >nul
+)
+
+:db_ready
+if "%DB_READY%"=="0" (
+  echo PostgreSQL did not become ready in time.
+  popd
+  exit /b 1
+)
+
+echo PostgreSQL is ready.
+for %%D in (user_db project_db notification_db) do (
+  docker exec postgres_db psql -U postgres -d postgres -tAc "SELECT 1 FROM pg_database WHERE datname='%%D'" | findstr /R "^1$" >nul
+  if errorlevel 1 (
+    echo Creating database %%D...
+    docker exec postgres_db psql -U postgres -d postgres -c "CREATE DATABASE %%D;" >nul
+  )
+)
+
+echo Cleaning up stale listeners on dev ports...
+for %%P in (8001 8002 8003 5173) do (
+  powershell -NoProfile -Command "Get-NetTCPConnection -LocalPort %%P -State Listen -ErrorAction SilentlyContinue | Select-Object -ExpandProperty OwningProcess -Unique | ForEach-Object { Stop-Process -Id $_ -Force -ErrorAction SilentlyContinue }" >nul 2>nul
+)
+
 REM Backend Services
 echo.
 echo Starting backend services...

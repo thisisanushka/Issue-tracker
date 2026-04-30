@@ -3,7 +3,9 @@
 These helpers keep query logic separate from route and service layers.
 """
 
-from app.db.schemas.user import Role, User
+from uuid import UUID
+
+from app.db.schemas.user import User
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -17,6 +19,24 @@ async def get_user_by_email(db: AsyncSession, email: str) -> User | None:
     return result.scalar_one_or_none()
 
 
+async def get_user_by_username(db: AsyncSession, username: str) -> User | None:
+    """Fetch a user by username.
+
+    Returns None when no matching row exists.
+    """
+    result = await db.execute(select(User).where(User.username == username))
+    return result.scalar_one_or_none()
+
+
+async def get_user_by_id(db: AsyncSession, user_id: UUID) -> User | None:
+    """Fetch a user by primary key UUID.
+
+    Returns None when no matching row exists.
+    """
+    result = await db.execute(select(User).where(User.id == user_id))
+    return result.scalar_one_or_none()
+
+
 async def create_google_user(
     db: AsyncSession,
     *,
@@ -27,14 +47,13 @@ async def create_google_user(
 ) -> User:
     """Create a new user initialized from Google identity claims.
 
-    The new account is assigned the default developer role.
+    Creates a user row from verified Google claims.
     """
     user = User(
         email=email,
         google_sub=google_sub,
         username=username,
         avatar=avatar,
-        role=Role.DEVELOPER,
     )
     db.add(user)
     await db.flush()
@@ -69,13 +88,12 @@ async def create_email_user(
 ) -> User:
     """Create a new user registered via email and password.
 
-    The new account is assigned the default developer role.
+    Creates a user row for credentials-based signup.
     """
     user = User(
         email=email,
         password=password_hash,
         username=username,
-        role=Role.DEVELOPER,
     )
     db.add(user)
     await db.flush()

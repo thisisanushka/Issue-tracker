@@ -8,7 +8,7 @@ import enum
 import uuid
 
 from app.db.conn import Base
-from sqlalchemy import Column, DateTime, String, func
+from sqlalchemy import Column, DateTime, Integer, String, func
 from sqlalchemy import Enum as SAEnum
 from sqlalchemy.dialects.postgresql import UUID
 
@@ -43,8 +43,9 @@ class Priority(enum.Enum):
 class Issue(Base):
     __tablename__ = "issues"
 
-    id = Column(UUID(as_uuid=True), default=uuid.uuid4, primary_key=True, index=True)
-    project_id = Column(String, index=True)
+    id = Column(Integer, primary_key=True, autoincrement=True, index=True)
+    issue_id = Column(String, unique=True, nullable=True, index=True)
+    project_id = Column(String, nullable=False, index=True)
     parent_id = Column(String, index=True)
 
     title = Column(String, unique=True, index=True)
@@ -71,5 +72,5 @@ class IssueLabel(Base):
     __tablename__ = "issue_labels"
 
     id = Column(UUID(as_uuid=True), default=uuid.uuid4, primary_key=True, index=True)
-    issue_id = Column(UUID(as_uuid=True))
+    issue_id = Column(String, primary_key=True, index=True)
     label = Column(String)

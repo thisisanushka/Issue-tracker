@@ -12,7 +12,6 @@ from app.service.auth_service import (
     clear_auth_cookies,
     error_redirect_url,
     prepare_google_login,
-    read_current_identity,
     refresh_user_session,
     revoke_refresh_token_from_cookie,
     set_auth_cookies,
@@ -98,47 +97,29 @@ async def google_callback(
 
 
 @router.post("/refresh")
-async def refresh_access_token(
-    request: Request,
-    db: DbSession,
-) -> JSONResponse:
+async def refresh_access_token(request: Request) -> JSONResponse:
     """Rotate the refresh token and issue a fresh token pair."""
-
-    tokens = await refresh_user_session(db, request.cookies.get("refresh_token"))
+    tokens = await refresh_user_session(request.cookies.get("refresh_token"))
 
     response = JSONResponse({"message": "Token refreshed"})
     set_auth_cookies(
         response,
-        access_token=tokens["access_token"],
-        refresh_token=tokens["refresh_token"],
+        access_token=tokens.access_token,
+        refresh_token=tokens.refresh_token,
     )
     return response
 
 
 @router.post("/logout")
-async def logout(
-    request: Request,
-    db: DbSession,
-) -> JSONResponse:
+async def logout(request: Request) -> JSONResponse:
     """Revoke the current refresh token and clear auth cookies."""
-
-    await revoke_refresh_token_from_cookie(db, request.cookies.get("refresh_token"))
+    await revoke_refresh_token_from_cookie(request.cookies.get("refresh_token"))
 
     response = JSONResponse({"message": "Logged out"})
     clear_auth_cookies(response)
     response.delete_cookie("oauth_state", path="/", domain=settings.COOKIE_DOMAIN)
     response.delete_cookie("oauth_nonce", path="/", domain=settings.COOKIE_DOMAIN)
     return response
-
-
-@router.get("/me")
-async def me(request: Request) -> dict[str, Any]:
-    """Return basic identity claims from the access token cookie.
-
-    The endpoint validates token signature and type before exposing selected
-    claims.
-    """
-    return read_current_identity(request.cookies.get("access_token"))
 
 
 @router.get("/jwks")

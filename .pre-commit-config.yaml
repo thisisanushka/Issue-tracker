@@ -19,4 +19,4 @@ repos:
         name: biome (lint)
         additional_dependencies: ["@biomejs/biome@2.4.13"]
         files: ^frontend/
-        types_or: [javascript, ts, tsx]
+        types_or: [javascript, ts, tsx, json, css]

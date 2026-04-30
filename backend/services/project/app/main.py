@@ -4,8 +4,9 @@ FastAPI application for the project service.
 
 from contextlib import asynccontextmanager
 
-import app.db.schemas  # noqa: F401
-from app.api.v1 import api_router
+import app.db.schemas  # noqa: F401 — load models so Base.metadata is populated
+from app.api.v1.analytics import router as analytics_router
+from app.api.v1.project import router as project_router
 from app.core.config import settings
 from app.core.logger import logger
 from app.db.conn import Base, engine
@@ -32,13 +33,16 @@ register_exception_handlers(app)
 
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["*"],
+    allow_origins=settings.ALLOWED_ORIGINS,
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
 )
 
-app.include_router(api_router)
+
+# Include routers
+app.include_router(project_router, prefix="/api/v1")
+app.include_router(analytics_router, prefix="/api/v1")
 
 
 @app.get("/health", tags=["Health Check"])
