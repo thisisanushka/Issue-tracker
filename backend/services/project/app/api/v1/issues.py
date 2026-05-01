@@ -27,7 +27,7 @@ from app.service.issue_service import (
 from fastapi import APIRouter, Depends, Path
 from sqlalchemy.ext.asyncio import AsyncSession
 
-router = APIRouter(tags=["Issues"])
+router = APIRouter(prefix="", tags=["Issues"])
 
 ProjectIdParam = Annotated[
     str,
@@ -42,12 +42,12 @@ IssueIdParam = Annotated[
 @router.get(
     "/{project_id}/issues",
     response_model=list[IssueResponse],
-    summary="List Project Issues",
+    summary="Get All the Projects issues List Project Issues",
 )
 async def list_issues(
     project_id: ProjectIdParam,
     db: Annotated[AsyncSession, Depends(get_db)],
-) -> list[IssueResponse]:
+):
     """Return all issues for the given project."""
     return await get_all_issues(db, project_id=project_id)
 
@@ -62,7 +62,7 @@ async def create_issue_endpoint(
     project_id: ProjectIdParam,
     body: CreateIssueRequest,
     db: Annotated[AsyncSession, Depends(get_db)],
-) -> IssueResponse:
+):
     """Create a new issue in the given project."""
     return await create_new_issue(db, project_id=project_id, body=body)
 
@@ -76,7 +76,7 @@ async def get_issue_endpoint(
     project_id: ProjectIdParam,
     issue_id: IssueIdParam,
     db: Annotated[AsyncSession, Depends(get_db)],
-) -> IssueResponse:
+):
     """Return one issue with all its comments."""
     return await get_issue_detail(
         db,
@@ -95,7 +95,7 @@ async def patch_issue_endpoint(
     issue_id: IssueIdParam,
     body: UpdateIssueRequest,
     db: Annotated[AsyncSession, Depends(get_db)],
-) -> IssueResponse:
+):
     """Partially update issue fields."""
     return await update_issue_fields(
         db,

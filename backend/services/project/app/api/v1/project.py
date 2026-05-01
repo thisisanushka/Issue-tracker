@@ -25,7 +25,7 @@ from app.service.project_service import (
 from fastapi import APIRouter, Depends
 from sqlalchemy.ext.asyncio import AsyncSession
 
-router = APIRouter(prefix="/project", tags=["Project"])
+router = APIRouter(tags=["Project"])
 
 # Type hints for dependencies
 DbDep = Annotated[AsyncSession, Depends(get_db)]
@@ -42,7 +42,7 @@ async def create_project(
     payload: ProjectCreateRequest,
     current_user: CurrentUserDep,
     db: DbDep,
-) -> ProjectDetailResponse:
+):
     """
     Create a new project.
 
@@ -78,7 +78,7 @@ async def create_project(
 async def list_projects(
     current_user: CurrentUserDep,
     db: DbDep,
-) -> list[ProjectListResponse]:
+):
     """
     Get all projects where the user is a member.
 
@@ -107,7 +107,7 @@ async def list_members(
     project_id: str,
     current_user: CurrentUserDep,
     db: DbDep,
-) -> list[ProjectMemberResponse]:
+):
     """Return members of a project for assignee pickers (caller must be a member)."""
     return await list_project_members_for_user(db, project_id, current_user)
 
@@ -121,7 +121,7 @@ async def get_project(
     project_id: str,
     current_user: CurrentUserDep,
     db: DbDep,
-) -> ProjectDetailResponse:
+):
     """
     Get project details with full information.
 

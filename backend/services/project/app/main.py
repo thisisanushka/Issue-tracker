@@ -72,11 +72,12 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
+# Route organization:
 
 # Include routers
-app.include_router(project_router, prefix="/api/v1")
-app.include_router(analytics_router, prefix="/api/v1/projects")
+app.include_router(project_router, prefix="/api/v1/project")
 app.include_router(issue_router, prefix="/api/v1/projects")
+app.include_router(analytics_router, prefix="/api/v1/projects/analytics")
 app.include_router(comment_router, prefix="/api/v1/projects")
 
 

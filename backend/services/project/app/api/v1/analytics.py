@@ -12,7 +12,7 @@ from app.service.analytics import (
 from fastapi import APIRouter, Body, Depends
 from sqlalchemy.ext.asyncio import AsyncSession
 
-router = APIRouter(prefix="/analytics", tags=["analytics"])
+router = APIRouter(prefix="", tags=["analytics"])
 
 # dependencies
 DbDep = Annotated[AsyncSession, Depends(get_db)]
