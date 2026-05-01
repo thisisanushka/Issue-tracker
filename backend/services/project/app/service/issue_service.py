@@ -22,6 +22,8 @@ from app.repo.issue_repo import (
     get_comments_for_issue,
     get_issue_by_id,
     get_issues_by_project,
+    get_labels_for_issue,
+    get_labels_for_issues_batch,
     get_project_by_id,
     increment_project_total_issues,
     update_issue,
@@ -49,7 +51,12 @@ async def get_all_issues(
         raise IssueProjectNotFound(project_id=project_id)
 
     issues = await get_issues_by_project(db, project_id)
-    return [IssueResponse.model_validate(issue) for issue in issues]
+    issue_ids = [issue.issue_id for issue in issues if issue.issue_id]
+    labels_map = await get_labels_for_issues_batch(db, issue_ids)
+    responses = [IssueResponse.model_validate(issue) for issue in issues]
+    for response in responses:
+        response.labels = labels_map.get(response.issue_id, [])
+    return responses
 
 
 async def create_new_issue(
@@ -120,9 +127,11 @@ async def get_issue_detail(
         raise IssueNotFound(issue_id=issue_id)
 
     comments = await get_comments_for_issue(db, issue_id)
+    labels = await get_labels_for_issue(db, issue_id)
 
     response = IssueResponse.model_validate(issue)
     response.comments = [CommentResponse.model_validate(c) for c in comments]
+    response.labels = labels
     return response
 
 

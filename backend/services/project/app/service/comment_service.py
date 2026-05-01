@@ -39,6 +39,7 @@ async def create_new_comment(
     project_id: str,
     issue_id: str,
     author_id: UUID,
+    author_name: str | None,
     body: CreateCommentRequest,
 ) -> CommentResponse:
     """
@@ -69,6 +70,7 @@ async def create_new_comment(
         project_id=project_id,
         issue_id=issue_id,
         author_id=author_id,
+        author_name=author_name,
         body=body.body,
     )
 

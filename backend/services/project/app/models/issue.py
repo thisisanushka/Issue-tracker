@@ -108,7 +108,8 @@ class CommentResponse(BaseModel):
     id: str
     issue_id: str
     author_id: str
-    body: str
+    author_name: str | None = None
+    body: str | None = None
     created_at: datetime | None
     updated_at: datetime | None
 
@@ -154,6 +155,7 @@ class IssueResponse(BaseModel):
     due_date: datetime | None
     created_at: datetime | None
     updated_at: datetime | None
+    labels: list[str] = []
     comments: list[CommentResponse] = []
 
     @field_validator("issue_type", "status", "priority", mode="before")

@@ -5,7 +5,7 @@ Database operations for issues.
 from datetime import UTC, datetime
 
 from app.db.schemas.comment import Comment
-from app.db.schemas.issue import Issue
+from app.db.schemas.issue import Issue, IssueLabel
 from app.db.schemas.project import Project
 from sqlalchemy import String as SAString
 from sqlalchemy import cast, select, update
@@ -91,3 +91,33 @@ async def update_issue(
     await db.flush()
     await db.refresh(issue)
     return issue
+
+
+async def get_labels_for_issue(
+    db: AsyncSession,
+    issue_id: str,
+) -> list[str]:
+    """Fetch all labels for a single issue."""
+    result = await db.execute(
+        select(IssueLabel.label).where(IssueLabel.issue_id == issue_id)
+    )
+    return [row[0] for row in result.fetchall()]
+
+
+async def get_labels_for_issues_batch(
+    db: AsyncSession,
+    issue_ids: list[str],
+) -> dict[str, list[str]]:
+    """Fetch labels for multiple issues in one query.
+    Returns {issue_id: [label, ...]}."""
+    if not issue_ids:
+        return {}
+    result = await db.execute(
+        select(IssueLabel.issue_id, IssueLabel.label).where(
+            IssueLabel.issue_id.in_(issue_ids)
+        )
+    )
+    labels_map: dict[str, list[str]] = {issue_id: [] for issue_id in issue_ids}
+    for row in result.fetchall():
+        labels_map[row[0]].append(row[1])
+    return labels_map

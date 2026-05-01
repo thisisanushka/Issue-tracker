@@ -81,11 +81,13 @@ async def create_comment_endpoint(
         401: If user is not authenticated
     """
     author_id = UUID(current_user["sub"])
+    author_name: str | None = current_user.get("username")
     return await create_new_comment(
         db,
         project_id=project_id,
         issue_id=issue_id,
         author_id=author_id,
+        author_name=author_name,
         body=body,
     )
 

@@ -121,3 +121,11 @@ class ProjectMemberResponse(BaseModel):
     role: str
 
     model_config = ConfigDict(from_attributes=True)
+
+
+class AddMemberRequest(BaseModel):
+    """Request body for adding a user to a project."""
+
+    user_id: UUID
+    username: str
+    user_email: str = ""

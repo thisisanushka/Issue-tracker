@@ -4,8 +4,13 @@ from typing import Any
 from uuid import UUID
 
 from app.db.schemas.project import Project, ProjectMember, ProjectRole
-from app.exceptions.project import ProjectAccessDenied, ProjectNotFound
+from app.exceptions.project import (
+    ProjectAccessDenied,
+    ProjectMemberAlreadyExists,
+    ProjectNotFound,
+)
 from app.models.project import (
+    AddMemberRequest,
     ProjectCreateRequest,
     ProjectDetailResponse,
     ProjectListResponse,
@@ -96,6 +101,46 @@ async def list_project_members_for_user(
         )
         for m in rows
     ]
+
+
+async def add_member_to_project(
+    db: AsyncSession,
+    project_id: str,
+    current_user: dict[str, Any],
+    body: AddMemberRequest,
+) -> ProjectMemberResponse:
+    """Add a user to a project. Caller must already be a member."""
+    caller_id = UUID(str(current_user["sub"]))
+
+    project = await get_project_by_id(db, project_id)
+    if not project:
+        raise ProjectNotFound(project_id=project_id)
+
+    caller_membership = await get_membership(db, project_id, caller_id)
+    if not caller_membership:
+        raise ProjectAccessDenied(project_id=project_id)
+
+    existing = await get_membership(db, project_id, body.user_id)
+    if existing:
+        raise ProjectMemberAlreadyExists(project_id=project_id, username=body.username)
+
+    member = ProjectMember(
+        project_id=project_id,
+        user_id=body.user_id,
+        username=body.username,
+        user_email=body.user_email,
+        role=ProjectRole.DEVELOPER,
+    )
+    await add_member(db, member)
+    await db.commit()
+    await db.refresh(member)
+
+    return ProjectMemberResponse(
+        user_id=member.user_id,
+        username=member.username,
+        user_email=member.user_email or "",
+        role=member.role.value,
+    )
 
 
 async def get_project_detail(
