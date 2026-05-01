@@ -41,3 +41,14 @@ async def create_project_in_db(db: AsyncSession, project: Project) -> Project:
 async def add_member(db: AsyncSession, member: ProjectMember) -> ProjectMember:
     db.add(member)
     return member
+
+
+async def list_project_members(
+    db: AsyncSession, project_id: str
+) -> list[ProjectMember]:
+    result = await db.execute(
+        select(ProjectMember)
+        .where(ProjectMember.project_id == project_id)
+        .order_by(ProjectMember.username)
+    )
+    return list(result.scalars().all())

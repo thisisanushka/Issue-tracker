@@ -9,6 +9,7 @@ from app.exceptions.issue import (
     IssueNotFound,
     IssueParentNotFound,
     IssueProjectNotFound,
+    IssueSelfReference,
 )
 from app.models.issue import (
     CommentResponse,
@@ -72,6 +73,8 @@ async def create_new_issue(
         if parent_issue is None:
             raise IssueParentNotFound(parent_id=body.parent_id, project_id=project_id)
 
+    priority = body.priority if body.priority is not None else Priority.LOW
+
     issue = await create_issue(
         db,
         issue_id=issue_id,
@@ -80,7 +83,7 @@ async def create_new_issue(
         description=body.description,
         issue_type=body.issue_type,
         status=Status.TODO,
-        priority=Priority.LOW,
+        priority=priority,
         reporter_id=body.reporter_id,
         reporter_name=body.reporter_name,
         assignee_id=body.assignee_id,
@@ -139,6 +142,15 @@ async def update_issue_fields(
     updates = body.model_dump(exclude_unset=True)
     if not updates:
         raise IssueEmptyUpdate(issue_id=issue_id)
+
+    if "parent_id" in updates:
+        new_parent = updates["parent_id"]
+        if new_parent is not None:
+            if new_parent == issue_id:
+                raise IssueSelfReference(issue_id=issue_id)
+            parent_issue = await get_issue_by_id(db, project_id, new_parent)
+            if parent_issue is None:
+                raise IssueParentNotFound(parent_id=new_parent, project_id=project_id)
 
     issue = await update_issue(db, issue, updates)
 

@@ -14,10 +14,12 @@ from app.models.project import (
     ProjectCreateRequest,
     ProjectDetailResponse,
     ProjectListResponse,
+    ProjectMemberResponse,
 )
 from app.service.project_service import (
     create_project_service,
     get_project_detail,
+    list_project_members_for_user,
     list_user_projects,
 )
 from fastapi import APIRouter, Depends
@@ -94,6 +96,20 @@ async def list_projects(
     ```
     """
     return await list_user_projects(db, current_user)
+
+
+@router.get(
+    "/{project_id}/members",
+    response_model=list[ProjectMemberResponse],
+    summary="List project members",
+)
+async def list_members(
+    project_id: str,
+    current_user: CurrentUserDep,
+    db: DbDep,
+) -> list[ProjectMemberResponse]:
+    """Return members of a project for assignee pickers (caller must be a member)."""
+    return await list_project_members_for_user(db, project_id, current_user)
 
 
 @router.get(

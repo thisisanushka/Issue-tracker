@@ -9,6 +9,7 @@ from app.models.project import (
     ProjectCreateRequest,
     ProjectDetailResponse,
     ProjectListResponse,
+    ProjectMemberResponse,
 )
 from app.repo.project_repo import (
     add_member,
@@ -16,6 +17,7 @@ from app.repo.project_repo import (
     get_membership,
     get_project_by_id,
     get_user_projects,
+    list_project_members,
 )
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -68,6 +70,31 @@ async def list_user_projects(
     projects = await get_user_projects(db, user_id)
     return [
         ProjectListResponse.model_validate(p, from_attributes=True) for p in projects
+    ]
+
+
+async def list_project_members_for_user(
+    db: AsyncSession, project_id: str, current_user: dict[str, Any]
+) -> list[ProjectMemberResponse]:
+    """Return all members of a project if the current user is a member."""
+    user_id = UUID(str(current_user["sub"]))
+    project = await get_project_by_id(db, project_id)
+    if not project:
+        raise ProjectNotFound(project_id=project_id)
+
+    membership = await get_membership(db, project_id, user_id)
+    if not membership:
+        raise ProjectAccessDenied(project_id=project_id)
+
+    rows = await list_project_members(db, project_id)
+    return [
+        ProjectMemberResponse(
+            user_id=m.user_id,
+            username=m.username,
+            user_email=m.user_email or "",
+            role=m.role.value,
+        )
+        for m in rows
     ]
 
 
