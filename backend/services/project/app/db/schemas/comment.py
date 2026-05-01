@@ -12,6 +12,7 @@ class Comment(Base):
     project_id = Column(String, index=True, nullable=False)
     issue_id = Column(String, index=True, nullable=False)
     author_id = Column(UUID(as_uuid=True), nullable=False)
+    author_name = Column(String, nullable=True)
     body = Column(String)
 
     deleted_at = Column(DateTime(timezone=True), nullable=True)

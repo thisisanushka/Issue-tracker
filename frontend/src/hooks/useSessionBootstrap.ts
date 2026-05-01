@@ -16,7 +16,7 @@ export function useSessionBootstrap() {
       await fetchCurrentUser();
       setBootstrapping(false);
       if (useAuthStore.getState().user !== null) {
-        navigate("/dashboard", { replace: true });
+        navigate("/home", { replace: true });
       }
     })();
   }, [fetchCurrentUser, navigate]);

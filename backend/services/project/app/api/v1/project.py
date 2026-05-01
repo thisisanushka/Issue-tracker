@@ -11,19 +11,23 @@ from typing import Annotated
 from app.core.dependencies import get_current_user_dep
 from app.db.conn import get_db
 from app.models.project import (
+    AddMemberRequest,
     ProjectCreateRequest,
     ProjectDetailResponse,
     ProjectListResponse,
+    ProjectMemberResponse,
 )
 from app.service.project_service import (
+    add_member_to_project,
     create_project_service,
     get_project_detail,
+    list_project_members_for_user,
     list_user_projects,
 )
 from fastapi import APIRouter, Depends
 from sqlalchemy.ext.asyncio import AsyncSession
 
-router = APIRouter(prefix="/project", tags=["Project"])
+router = APIRouter(tags=["Project"])
 
 # Type hints for dependencies
 DbDep = Annotated[AsyncSession, Depends(get_db)]
@@ -40,7 +44,7 @@ async def create_project(
     payload: ProjectCreateRequest,
     current_user: CurrentUserDep,
     db: DbDep,
-) -> ProjectDetailResponse:
+):
     """
     Create a new project.
 
@@ -76,7 +80,7 @@ async def create_project(
 async def list_projects(
     current_user: CurrentUserDep,
     db: DbDep,
-) -> list[ProjectListResponse]:
+):
     """
     Get all projects where the user is a member.
 
@@ -97,6 +101,36 @@ async def list_projects(
 
 
 @router.get(
+    "/{project_id}/members",
+    response_model=list[ProjectMemberResponse],
+    summary="List project members",
+)
+async def list_members(
+    project_id: str,
+    current_user: CurrentUserDep,
+    db: DbDep,
+):
+    """Return members of a project for assignee pickers (caller must be a member)."""
+    return await list_project_members_for_user(db, project_id, current_user)
+
+
+@router.post(
+    "/{project_id}/members",
+    response_model=ProjectMemberResponse,
+    status_code=201,
+    summary="Add member to project",
+)
+async def add_member_endpoint(
+    project_id: str,
+    body: AddMemberRequest,
+    current_user: CurrentUserDep,
+    db: DbDep,
+):
+    """Add a user to the project. Caller must already be a member."""
+    return await add_member_to_project(db, project_id, current_user, body)
+
+
+@router.get(
     "/{project_id}",
     response_model=ProjectDetailResponse,
     summary="Get project details",
@@ -105,7 +139,7 @@ async def get_project(
     project_id: str,
     current_user: CurrentUserDep,
     db: DbDep,
-) -> ProjectDetailResponse:
+):
     """
     Get project details with full information.
 

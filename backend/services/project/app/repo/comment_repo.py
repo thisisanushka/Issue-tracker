@@ -40,6 +40,7 @@ async def create_comment(
     project_id: str,
     issue_id: str,
     author_id: UUID,
+    author_name: str | None,
     body: str,
 ) -> Comment:
     """Create a new comment on an issue."""
@@ -47,6 +48,7 @@ async def create_comment(
         project_id=project_id,
         issue_id=issue_id,
         author_id=author_id,
+        author_name=author_name,
         body=body,
     )
     db.add(comment)

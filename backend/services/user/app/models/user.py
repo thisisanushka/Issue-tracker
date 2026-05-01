@@ -17,7 +17,14 @@ class UserProfileResponse(BaseModel):
     id: str
     username: str
     email: str
-    role: str | None = None
     avatar: str | None
     projects_assigned: int
     issues_metrics: IssueMetrics
+
+
+class UserSearchResult(BaseModel):
+    """Lightweight user record returned by the search endpoint."""
+
+    id: str
+    username: str
+    email: str

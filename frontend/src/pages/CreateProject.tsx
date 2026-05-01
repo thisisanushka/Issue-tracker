@@ -33,11 +33,11 @@ export function CreateProject() {
 
     setSubmitting(true);
     try {
-      const created = await createProject({
+      await createProject({
         title: trimmed,
         description: description.trim() === "" ? undefined : description.trim(),
       });
-      navigate(`/projects/${encodeURIComponent(created.project_id)}`, { replace: true });
+      navigate("/home", { replace: true });
     } catch {
       /* `apiError` updated in store */
     } finally {
@@ -128,8 +128,8 @@ export function CreateProject() {
         </div>
 
         <p className="text-center text-sm text-muted-foreground">
-          <Link to="/dashboard" className="font-medium text-primary hover:underline">
-            Back to dashboard
+          <Link to="/home" className="font-medium text-primary hover:underline">
+            Back to home
           </Link>
         </p>
       </div>

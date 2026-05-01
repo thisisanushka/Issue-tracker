@@ -29,3 +29,13 @@ class ProjectAccessDenied(AppException):
             message=f"Project '{project_id}' not found or access denied",
             status_code=404,
         )
+
+
+class ProjectMemberAlreadyExists(AppException):
+    """Raised when the user is already a member of the project."""
+
+    def __init__(self, project_id: str, username: str) -> None:
+        super().__init__(
+            message=f"User '{username}' is already a member of project '{project_id}'",
+            status_code=409,
+        )

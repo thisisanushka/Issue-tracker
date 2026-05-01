@@ -4,7 +4,7 @@ import { useAuthStore } from "../store/authStore";
 
 /**
  * Optional landing route if the backend redirects to `/auth/success` after OAuth.
- * Same session bootstrap as the home page (fetch `/auth/me`, then go to dashboard).
+ * Same session bootstrap as the home page (fetch `/auth/me`, then go to `/home`).
  */
 export function AuthSuccess() {
   const { bootstrapping } = useSessionBootstrap();

@@ -1,5 +1,6 @@
 import { create } from "zustand";
-import { getProjects, postProjectServiceAnalytics } from "../api/project";
+import { postProjectAnalytics } from "../api/analytics";
+import { getProjects } from "../api/project";
 import { getApiErrorMessage } from "../lib/api";
 import {
   mergeStatusBreakdownIntoProfileMetrics,
@@ -54,7 +55,7 @@ export const useProfileWorkspaceStore = create<ProfileWorkspaceState>((set) => (
 
       const results = await Promise.all(
         projects.map((p) =>
-          postProjectServiceAnalytics(p.project_id, {
+          postProjectAnalytics(p.project_id, {
             epic_id: null,
             user_id: userId,
           }),

@@ -36,6 +36,7 @@ class CreateIssueRequest(BaseModel):
     title: str = Field(..., min_length=1, max_length=255)
     description: str | None = None
     issue_type: IssueType = IssueType.TASK
+    priority: Priority | None = None
     reporter_id: UUID
     reporter_name: str
     assignee_id: UUID | None = None
@@ -76,10 +77,23 @@ class UpdateIssueRequest(BaseModel):
 
     status: Status | None = None
     priority: Priority | None = None
+    issue_type: IssueType | None = None
     assignee_id: UUID | None = None
     assignee_name: str | None = None
     description: str | None = None
+    parent_id: str | None = None
     due_date: datetime | None = None
+
+    @field_validator("parent_id", mode="before")
+    @classmethod
+    def normalize_parent_id(cls, v: object) -> str | None:
+        """Normalize parent_id to a clean string or None."""
+        if v is None:
+            return None
+        if isinstance(v, str):
+            cleaned = v.strip()
+            return cleaned or None
+        return str(v)
 
     @field_validator("due_date", mode="before")
     @classmethod
@@ -94,7 +108,8 @@ class CommentResponse(BaseModel):
     id: str
     issue_id: str
     author_id: str
-    body: str
+    author_name: str | None = None
+    body: str | None = None
     created_at: datetime | None
     updated_at: datetime | None
 
@@ -140,6 +155,7 @@ class IssueResponse(BaseModel):
     due_date: datetime | None
     created_at: datetime | None
     updated_at: datetime | None
+    labels: list[str] = []
     comments: list[CommentResponse] = []
 
     @field_validator("issue_type", "status", "priority", mode="before")

@@ -84,6 +84,7 @@ class CommentResponse(BaseModel):
     project_id: str
     issue_id: str
     author_id: UUID
+    author_name: str | None = None
     body: str
     deleted_at: datetime | None
     created_at: datetime

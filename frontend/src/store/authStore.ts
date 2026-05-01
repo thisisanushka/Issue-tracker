@@ -1,12 +1,7 @@
 import { create } from "zustand";
-import {
-  type AuthUser,
-  getApiErrorMessage,
-  getMe,
-  postLogout,
-  postSignIn,
-  postSignUp,
-} from "../lib/api";
+import { type AuthUser, postLogout, postSignIn, postSignUp } from "../api/auth";
+import { getMe } from "../api/user";
+import { getApiErrorMessage } from "../lib/api";
 
 type AuthState = {
   user: AuthUser | null;

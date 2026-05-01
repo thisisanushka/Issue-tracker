@@ -37,6 +37,19 @@ async def get_user_by_id(db: AsyncSession, user_id: UUID) -> User | None:
     return result.scalar_one_or_none()
 
 
+async def search_users_by_username(
+    db: AsyncSession, query: str, limit: int = 10
+) -> list[User]:
+    """Fetch users whose username contains the given query (case-insensitive)."""
+    result = await db.execute(
+        select(User)
+        .where(User.username.ilike(f"%{query}%"))
+        .order_by(User.username)
+        .limit(limit)
+    )
+    return list(result.scalars().all())
+
+
 async def create_google_user(
     db: AsyncSession,
     *,

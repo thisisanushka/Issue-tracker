@@ -32,7 +32,7 @@ from app.service.comment_service import (
 from fastapi import APIRouter, Depends, Path, Query
 from sqlalchemy.ext.asyncio import AsyncSession
 
-router = APIRouter(tags=["Comments"])
+router = APIRouter(prefix="", tags=["Comments"])
 
 ProjectIdParam = Annotated[
     str,
@@ -62,7 +62,7 @@ async def create_comment_endpoint(
     body: CreateCommentRequest,
     current_user: Annotated[dict, Depends(get_current_user_dep)],
     db: Annotated[AsyncSession, Depends(get_db)],
-) -> CommentResponse:
+):
     """
     Create a new comment on an issue.
 
@@ -81,11 +81,13 @@ async def create_comment_endpoint(
         401: If user is not authenticated
     """
     author_id = UUID(current_user["sub"])
+    author_name: str | None = current_user.get("username")
     return await create_new_comment(
         db,
         project_id=project_id,
         issue_id=issue_id,
         author_id=author_id,
+        author_name=author_name,
         body=body,
     )
 
@@ -102,7 +104,7 @@ async def update_comment_endpoint(
     body: UpdateCommentRequest,
     current_user: Annotated[dict, Depends(get_current_user_dep)],
     db: Annotated[AsyncSession, Depends(get_db)],
-) -> CommentResponse:
+):
     """
     Update an existing comment.
 
@@ -149,7 +151,7 @@ async def delete_comment_endpoint(
     req: DeleteCommentRequest,
     current_user: Annotated[dict, Depends(get_current_user_dep)],
     db: Annotated[AsyncSession, Depends(get_db)],
-) -> CommentResponse:
+):
     """
     Soft delete a comment.
 
@@ -196,7 +198,7 @@ async def search_mention_users_endpoint(
     issue_id: IssueIdParam,
     query: QueryParam,
     db: Annotated[AsyncSession, Depends(get_db)],
-) -> list[SearchMentionResponse]:
+):
     """
     Search for project members by username prefix for @mentions.
 
