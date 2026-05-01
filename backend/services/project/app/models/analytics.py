@@ -1,10 +1,12 @@
 from datetime import datetime
+from uuid import UUID
 
 from pydantic import BaseModel
 
 
 class ProjectUserResponse(BaseModel):
     id: int
+    project_id: str | None = None
     title: str
     created_at: datetime
 
@@ -15,7 +17,7 @@ class ListProjectResponse(BaseModel):
 
 class AnalyticsRequest(BaseModel):
     epic_id: int | None = None
-    user_id: int | None = None
+    user_id: UUID | None = None
 
 
 class BreakdownItem(BaseModel):
