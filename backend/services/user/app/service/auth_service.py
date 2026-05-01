@@ -352,12 +352,7 @@ def clear_auth_cookies(response: Any) -> None:
 
 def build_user_response(user: User) -> UserResponse:
     """Build user response."""
-    return UserResponse(
-        id=str(user.id),
-        email=user.email,
-        username=user.username,
-        role=None,
-    )
+    return UserResponse(id=str(user.id), email=user.email, username=user.username)
 
 
 def error_redirect_url(message: str) -> str:
