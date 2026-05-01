@@ -53,7 +53,7 @@ export function Register() {
     }
     try {
       await register(email.trim(), password, username.trim());
-      navigate("/dashboard", { replace: true });
+      navigate("/home", { replace: true });
     } catch (err) {
       clearError();
       const { fields, form } = parseRegisterApiErrors(err);

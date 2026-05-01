@@ -171,7 +171,7 @@ export function CreateIssue() {
 
     setSubmitting(true);
     try {
-      const created = await createIssue(selectedProjectId, {
+      await createIssue(selectedProjectId, {
         title: trimmedTitle,
         description: description.trim() === "" ? null : description.trim(),
         issue_type: issueType,
@@ -183,10 +183,7 @@ export function CreateIssue() {
         parent_id: parentIssueId.trim() === "" ? null : parentIssueId.trim(),
         due_date: dueIso,
       });
-      navigate(
-        `/projects/${encodeURIComponent(selectedProjectId)}/issues/${encodeURIComponent(created.issue_id)}`,
-        { replace: true },
-      );
+      navigate("/home", { replace: true });
     } catch (err) {
       setSubmitError(getApiErrorMessage(err));
     } finally {
@@ -211,28 +208,10 @@ export function CreateIssue() {
       <div className="mx-auto w-full max-w-2xl space-y-6">
         <div className="flex flex-wrap items-center gap-3">
           <Link
-            to="/"
+            to="/home"
             className="text-sm font-medium text-primary underline-offset-4 hover:underline"
           >
             Back to home
-          </Link>
-          <span className="text-muted-foreground" aria-hidden>
-            ·
-          </span>
-          <Link
-            to="/dashboard"
-            className="text-sm font-medium text-primary underline-offset-4 hover:underline"
-          >
-            Dashboard
-          </Link>
-          <span className="text-muted-foreground" aria-hidden>
-            ·
-          </span>
-          <Link
-            to="/my-issues"
-            className="text-sm font-medium text-primary underline-offset-4 hover:underline"
-          >
-            My issues
           </Link>
         </div>
 
@@ -479,8 +458,8 @@ export function CreateIssue() {
         </div>
 
         <p className="text-center text-sm text-muted-foreground">
-          <Link to="/projects" className="font-medium text-primary hover:underline">
-            All projects
+          <Link to="/home" className="font-medium text-primary hover:underline">
+            Home
           </Link>
         </p>
       </div>

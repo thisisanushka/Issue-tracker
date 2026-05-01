@@ -25,3 +25,16 @@ export async function getUserProfile(): Promise<UserProfile> {
   const { data } = await api.get<UserProfile>("/user/me");
   return data;
 }
+
+export type UserSearchResult = {
+  id: string;
+  username: string;
+  email: string;
+};
+
+export async function searchUsers(query: string): Promise<UserSearchResult[]> {
+  const { data } = await api.get<UserSearchResult[]>("/user/search", {
+    params: { q: query },
+  });
+  return data;
+}

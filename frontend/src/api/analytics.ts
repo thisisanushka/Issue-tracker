@@ -1,15 +1,4 @@
-import { api } from "../lib/api";
-
-export type AnalyticsProject = {
-  id: number;
-  project_id: string | null;
-  title: string;
-  created_at: string;
-};
-
-export type AnalyticsProjectsResponse = {
-  projects: AnalyticsProject[];
-};
+import { projectApi } from "../lib/projectApi";
 
 export type AnalyticsRequest = {
   epic_id?: number | null;
@@ -36,16 +25,11 @@ export type AnalyticsResponse = {
   combined: CombinedAnalytics[];
 };
 
-export async function getAnalyticsProjects(): Promise<AnalyticsProjectsResponse> {
-  const { data } = await api.get<AnalyticsProjectsResponse>("/projects/analytics/u");
-  return data;
-}
-
 export async function postProjectAnalytics(
   projectId: string,
   request: AnalyticsRequest,
 ): Promise<AnalyticsResponse> {
-  const { data } = await api.post<AnalyticsResponse>(`/projects/analytics/${projectId}`, {
+  const { data } = await projectApi.post<AnalyticsResponse>(`/projects/analytics/${projectId}`, {
     epic_id: request.epic_id ?? null,
     user_id: request.user_id ?? null,
   });

@@ -1,5 +1,10 @@
 import { projectApi } from "../lib/projectApi";
-import type { CreateIssueRequest, IssueDetail, UpdateIssueRequest } from "../types/issue";
+import type {
+  CreateIssueRequest,
+  IssueComment,
+  IssueDetail,
+  UpdateIssueRequest,
+} from "../types/issue";
 
 /** GET /projects/{project_id}/issues */
 export async function listIssues(projectId: string): Promise<IssueDetail[]> {
@@ -38,6 +43,19 @@ export async function patchIssue(
   const { data } = await projectApi.patch<IssueDetail>(
     `/projects/${encodeURIComponent(projectId)}/issues/${encodeURIComponent(issueId)}`,
     body,
+  );
+  return data;
+}
+
+/** POST /projects/{project_id}/issues/{issue_id}/comment */
+export async function postComment(
+  projectId: string,
+  issueId: string,
+  body: string,
+): Promise<IssueComment> {
+  const { data } = await projectApi.post<IssueComment>(
+    `/projects/${encodeURIComponent(projectId)}/issues/${encodeURIComponent(issueId)}/comment`,
+    { body },
   );
   return data;
 }

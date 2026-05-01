@@ -34,6 +34,11 @@ export function getAppName(): string {
   return requiredEnv("VITE_APP_NAME");
 }
 
+/** Lowercase wordmark for header/auth (e.g. `Reporter` → `reporter`). */
+export function getBrandWordmark(): string {
+  return getAppName().toLowerCase();
+}
+
 export function getGoogleLoginUrl(): string {
   return requiredEnv("VITE_GOOGLE_LOGIN_URL");
 }

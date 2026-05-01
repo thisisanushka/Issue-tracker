@@ -35,7 +35,7 @@ export function Login() {
     }
     try {
       await login(email.trim(), password);
-      navigate("/dashboard", { replace: true });
+      navigate("/home", { replace: true });
     } catch {
       // Error message is in the store
     }

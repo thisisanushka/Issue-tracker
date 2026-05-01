@@ -1,17 +1,12 @@
 import { BrowserRouter, Navigate, Route, Routes } from "react-router-dom";
 import { ProtectedRoute } from "../components/ProtectedRoute";
-import { Analytics } from "../pages/Analytics";
 import { AuthError } from "../pages/AuthError";
 import { AuthSuccess } from "../pages/AuthSuccess";
 import { CreateIssue } from "../pages/CreateIssue";
 import { CreateProject } from "../pages/CreateProject";
-import { Dashboard } from "../pages/Dashboard";
-import { IssueDetail } from "../pages/IssueDetail";
+import { HomeDashboard } from "../pages/HomeDashboard";
 import { Login } from "../pages/Login";
-import { MyIssues } from "../pages/MyIssues";
-import { ProfileDashboard } from "../pages/ProfileDashboard";
-import { ProjectDetail } from "../pages/ProjectDetail";
-import { ProjectsList } from "../pages/ProjectsList";
+import { NotFound } from "../pages/NotFound";
 import { Register } from "../pages/Register";
 import { RootLayout } from "./RootLayout";
 
@@ -21,7 +16,7 @@ import { RootLayout } from "./RootLayout";
  * Defines all application routes including:
  * - Public routes (login, register)
  * - Auth callback routes
- * - Protected routes (dashboard, profile, projects, issues)
+ * - Protected routes (home, create flows)
  */
 export function AppRouter() {
   return (
@@ -38,20 +33,26 @@ export function AppRouter() {
 
           {/* Protected Routes */}
           <Route element={<ProtectedRoute />}>
-            <Route path="dashboard" element={<Dashboard />} />
-            <Route path="analytics" element={<Analytics />} />
-            <Route path="profile" element={<ProfileDashboard />} />
+            <Route path="home" element={<HomeDashboard />} />
+            {/* Redirects for removed pages */}
+            <Route path="dashboard" element={<Navigate to="/home" replace />} />
+            <Route path="analytics" element={<Navigate to="/home" replace />} />
+            <Route path="profile" element={<Navigate to="/home" replace />} />
+            <Route path="my-issues" element={<Navigate to="/home" replace />} />
+            <Route path="projects" element={<Navigate to="/home" replace />} />
+            <Route path="projects/:projectId" element={<Navigate to="/home" replace />} />
+            <Route
+              path="projects/:projectId/issues/:issueId"
+              element={<Navigate to="/home" replace />}
+            />
+            {/* Still-active pages */}
             <Route path="projects/create" element={<CreateProject />} />
             <Route path="issues/create" element={<CreateIssue />} />
-            <Route path="my-issues" element={<MyIssues />} />
-            <Route path="projects" element={<ProjectsList />} />
-            <Route path="projects/:projectId/issues/:issueId" element={<IssueDetail />} />
             <Route path="projects/:projectId/issues/create" element={<CreateIssue />} />
-            <Route path="projects/:projectId" element={<ProjectDetail />} />
           </Route>
 
-          {/* Fallback */}
-          <Route path="*" element={<Navigate to="/login" replace />} />
+          {/* 404 */}
+          <Route path="*" element={<NotFound />} />
         </Route>
       </Routes>
     </BrowserRouter>

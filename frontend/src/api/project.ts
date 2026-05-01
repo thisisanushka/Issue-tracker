@@ -1,6 +1,5 @@
 import { projectApi } from "../lib/projectApi";
 import type { ProjectDetail, ProjectListItem, ProjectMember } from "../types/project";
-import type { AnalyticsRequest, AnalyticsResponse } from "./analytics";
 
 export type { ProjectDetail, ProjectListItem, ProjectMember } from "../types/project";
 
@@ -34,14 +33,14 @@ export async function getProjectMembers(projectId: string): Promise<ProjectMembe
   return data;
 }
 
-/** POST /projects/analytics/{project_id} on the project service (assignee filter via user_id). */
-export async function postProjectServiceAnalytics(
+/** POST /project/{project_id}/members — add a user to a project */
+export async function addProjectMember(
   projectId: string,
-  request: AnalyticsRequest,
-): Promise<AnalyticsResponse> {
-  const { data } = await projectApi.post<AnalyticsResponse>(`/projects/analytics/${projectId}`, {
-    epic_id: request.epic_id ?? null,
-    user_id: request.user_id ?? null,
-  });
+  body: { user_id: string; username: string; user_email: string },
+): Promise<ProjectMember> {
+  const { data } = await projectApi.post<ProjectMember>(
+    `/project/${encodeURIComponent(projectId)}/members`,
+    body,
+  );
   return data;
 }

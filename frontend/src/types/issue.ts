@@ -3,6 +3,7 @@ export type IssueComment = {
   id: string;
   issue_id: string;
   author_id: string;
+  author_name: string | null;
   body: string;
   created_at: string | null;
   updated_at: string | null;
@@ -24,6 +25,7 @@ export type IssueDetail = {
   due_date: string | null;
   created_at: string | null;
   updated_at: string | null;
+  labels: string[];
   comments: IssueComment[];
 };
 
