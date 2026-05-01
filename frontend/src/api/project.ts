@@ -1,8 +1,8 @@
 import type { AnalyticsRequest, AnalyticsResponse } from "../lib/api";
 import { projectApi } from "../lib/projectApi";
-import type { ProjectDetail, ProjectListItem } from "../types/project";
+import type { ProjectDetail, ProjectListItem, ProjectMember } from "../types/project";
 
-export type { ProjectDetail, ProjectListItem } from "../types/project";
+export type { ProjectDetail, ProjectListItem, ProjectMember } from "../types/project";
 
 export type CreateProjectRequest = {
   title: string;
@@ -23,6 +23,14 @@ export async function createProject(data: CreateProjectRequest): Promise<Project
 
 export async function getProjects(): Promise<ProjectListItem[]> {
   const { data } = await projectApi.get<ProjectListItem[]>("/project/list");
+  return data;
+}
+
+/** GET /project/{project_id}/members */
+export async function getProjectMembers(projectId: string): Promise<ProjectMember[]> {
+  const { data } = await projectApi.get<ProjectMember[]>(
+    `/project/${encodeURIComponent(projectId)}/members`,
+  );
   return data;
 }
 
