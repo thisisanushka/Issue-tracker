@@ -1,7 +1,12 @@
 {
   "$schema": "https://biomejs.dev/schemas/2.4.13/schema.json",
+  "css": {
+    "parser": {
+      "tailwindDirectives": true
+    }
+  },
   "files": {
-    "includes": ["**", "!**/dist/**"]
+    "includes": ["**", "!!**/dist"]
   },
   "formatter": {
     "enabled": true,

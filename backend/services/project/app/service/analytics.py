@@ -1,5 +1,4 @@
 from typing import Any
-from uuid import UUID
 
 from app.core.logger import logger as log
 from app.exceptions.analytics import (
@@ -10,7 +9,6 @@ from app.models.analytics import (
     AnalyticsResponse,
     BreakdownItem,
     CombinedAnalytics,
-    ProjectUserResponse,
 )
 from app.repo.analytics_repo import (
     get_combined_analytics,
@@ -18,34 +16,8 @@ from app.repo.analytics_repo import (
     get_issues_by_status,
     get_issues_by_type,
     get_total_issues_count,
-    get_user_projects,
 )
 from app.repo.project_repo import get_project_by_id
-
-
-async def get_project_list_for_user(current_user: dict, conn: Any) -> Any:
-    """Fetch projects accessible to the current user.
-    Args:
-        current_user (dict): Authenticated user claims.
-        conn (Any): Database connection/session.
-    Returns:
-        Any: List of projects accessible to the user.
-    """
-    user_id = current_user.get("sub")
-    if not user_id:
-        raise AnalyticsDataError("Missing authenticated user id")
-
-    try:
-        projects = await get_user_projects(conn, UUID(str(user_id)))
-        project_list = [
-            ProjectUserResponse.model_validate(project, from_attributes=True)
-            for project in projects
-        ]
-        log.info(f"User {user_id} has access to projects: {project_list}")
-        return project_list
-    except Exception as e:
-        log.error(f"Error fetching projects for user {user_id}: {e}")
-        raise AnalyticsDataError("Unable to fetch user projects") from e
 
 
 async def get_analytics(

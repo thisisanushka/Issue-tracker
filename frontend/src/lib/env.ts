@@ -11,9 +11,23 @@ function requiredEnv(name: keyof ImportMetaEnv): string {
   return value.trim();
 }
 
-/** API root including version prefix, e.g. http://localhost:8003/api/v1 */
-export function getApiBaseUrl(): string {
+/** User service API root including version prefix, e.g. http://localhost:8003/api/v1 */
+export function getUserApiBaseUrl(): string {
+  const fromUser = import.meta.env.VITE_USER_API_URL;
+  if (typeof fromUser === "string" && fromUser.trim() !== "") {
+    return fromUser.trim();
+  }
   return requiredEnv("VITE_API_BASE_URL");
+}
+
+/** @deprecated Use getUserApiBaseUrl — kept for callers that still import this name. */
+export function getApiBaseUrl(): string {
+  return getUserApiBaseUrl();
+}
+
+/** Project service API root including version prefix, e.g. http://localhost:8004/api/v1 */
+export function getProjectApiBaseUrl(): string {
+  return requiredEnv("VITE_PROJECT_API_URL");
 }
 
 export function getAppName(): string {
@@ -32,4 +46,11 @@ export function getFrontendSuccessRedirectPath(): string {
 export function getFrontendErrorRedirectPath(): string {
   const v = import.meta.env.VITE_FRONTEND_ERROR_REDIRECT_PATH;
   return typeof v === "string" && v.trim() !== "" ? v.trim() : "/auth/error";
+}
+
+/**
+ * Returns project API base URL from environment variables.
+ */
+export function getProjectApiBaseUrl(): string {
+  return import.meta.env.VITE_PROJECT_API_BASE_URL;
 }

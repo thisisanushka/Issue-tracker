@@ -2,8 +2,6 @@
 Issue application services: list, create, retrieve, update.
 """
 
-import re
-
 from app.core.logger import logger
 from app.db.schemas.issue import Priority, Status
 from app.exceptions.issue import (
@@ -16,7 +14,6 @@ from app.models.issue import (
     CommentResponse,
     CreateIssueRequest,
     IssueResponse,
-    PaginatedCommentsResponse,
     UpdateIssueRequest,
 )
 from app.repo.issue_repo import (
@@ -31,16 +28,9 @@ from app.repo.issue_repo import (
 from sqlalchemy.ext.asyncio import AsyncSession
 
 
-def _generate_issue_id(title: str, issue_number: int) -> str:
-    """
-    Generate a readable issue ID from title.
-
-    Example:
-        "Fix login bug" → FIXL-1
-    """
-    letters = re.sub(r"[^a-zA-Z]", "", title)
-    prefix = letters[:4].upper().ljust(4, "X")
-    return f"{prefix}-{issue_number}"
+def _generate_issue_id(project_id: str, issue_number: int) -> str:
+    """Generate issue ID from project key and project-local sequence."""
+    return f"{project_id}-{issue_number}"
 
 
 async def get_all_issues(
@@ -75,7 +65,7 @@ async def create_new_issue(
         raise IssueProjectNotFound(project_id=project_id)
 
     issue_number = (project.total_issues or 0) + 1
-    issue_id = _generate_issue_id(body.title, issue_number)
+    issue_id = _generate_issue_id(project_id, issue_number)
 
     if body.parent_id is not None:
         parent_issue = await get_issue_by_id(db, project_id, body.parent_id)
@@ -118,56 +108,19 @@ async def get_issue_detail(
     db: AsyncSession,
     project_id: str,
     issue_id: str,
-    comment_limit: int,
-    comment_offset: int,
 ) -> IssueResponse:
     """
-    Get issue details along with comments.
+    Get issue details along with all comments.
     """
     issue = await get_issue_by_id(db, project_id, issue_id)
     if issue is None:
         raise IssueNotFound(issue_id=issue_id)
 
-    comments, _ = await get_comments_for_issue(
-        db,
-        issue_id,
-        limit=comment_limit,
-        offset=comment_offset,
-    )
+    comments = await get_comments_for_issue(db, issue_id)
 
     response = IssueResponse.model_validate(issue)
     response.comments = [CommentResponse.model_validate(c) for c in comments]
     return response
-
-
-async def get_paginated_comments(
-    db: AsyncSession,
-    project_id: str,
-    issue_id: str,
-    lim: int,
-    offset: int,
-) -> PaginatedCommentsResponse:
-    """
-    Get paginated comments for an issue.
-    """
-    issue = await get_issue_by_id(db, project_id, issue_id)
-    if issue is None:
-        raise IssueNotFound(issue_id=issue_id)
-
-    comments, total = await get_comments_for_issue(
-        db,
-        issue_id,
-        limit=lim,
-        offset=offset,
-    )
-
-    return PaginatedCommentsResponse(
-        issue_id=issue_id,
-        total=total,
-        limit=lim,
-        offset=offset,
-        comments=[CommentResponse.model_validate(c) for c in comments],
-    )
 
 
 async def update_issue_fields(

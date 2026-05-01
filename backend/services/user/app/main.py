@@ -9,6 +9,7 @@ from contextlib import asynccontextmanager
 import app.db.schemas  # noqa: F401 — load models so Base.metadata is populated
 from app.api.v1 import router as v1_router
 from app.core.config import settings
+from app.core.logger import logger
 from app.core.redis_client import close_redis, init_redis
 from app.core.security import build_jwks
 from app.db.conn import Base, engine
@@ -43,15 +44,15 @@ async def lifespan(app: FastAPI):
                 "ON users (username)"
             )
         )
-        print("Database tables created")
+        logger.info("Database tables created")
 
     await init_redis()
-    print("Redis connection established")
+    logger.info("Redis connection established")
 
     yield
 
     await close_redis()
-    print("Redis connection closed")
+    logger.info("Redis connection closed")
 
 
 app = FastAPI(
