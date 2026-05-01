@@ -244,7 +244,6 @@ export type UserProfile = {
   id: string;
   username: string;
   email: string;
-  role: string;
   avatar: string | null;
   projects_assigned: number;
   issues_metrics: IssueMetrics;
