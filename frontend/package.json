@@ -7,9 +7,9 @@
     "dev": "vite",
     "build": "tsc -b && vite build",
     "preview": "vite preview",
-    "lint": "biome check .",
-    "format": "biome format .",
-    "fix": "biome check --write ."
+    "lint": "biome check --files-ignore-unknown=true --no-errors-on-unmatched .",
+    "format": "biome format --write --files-ignore-unknown=true --no-errors-on-unmatched .",
+    "fix": "biome check --write --files-ignore-unknown=true --no-errors-on-unmatched ."
   },
   "dependencies": {
     "axios": "^1.15.2",

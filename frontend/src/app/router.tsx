@@ -1,5 +1,6 @@
 import { BrowserRouter, Navigate, Route, Routes } from "react-router-dom";
 import { ProtectedRoute } from "../components/ProtectedRoute";
+import { Analytics } from "../pages/Analytics";
 import { AuthError } from "../pages/AuthError";
 import { AuthSuccess } from "../pages/AuthSuccess";
 import { CreateProject } from "../pages/CreateProject";
@@ -35,6 +36,7 @@ export function AppRouter() {
           {/* Protected Routes */}
           <Route element={<ProtectedRoute />}>
             <Route path="dashboard" element={<Dashboard />} />
+            <Route path="analytics" element={<Analytics />} />
             <Route path="profile" element={<ProfileDashboard />} />
             <Route path="/projects/create" element={<CreateProject />} />
             <Route path="projects" element={<ProjectsList />} />

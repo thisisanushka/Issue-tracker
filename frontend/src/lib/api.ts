@@ -259,31 +259,54 @@ export async function postLogout(): Promise<void> {
   await api.post("/auth/logout");
 }
 
-/**
- * Payload for creating a new issue.
- */
-export type CreateIssuePayload = {
+export type AnalyticsProject = {
+  id: number;
+  project_id: string | null;
   title: string;
-  description: string | null;
-  issue_type: string;
-  reporter_id: string;
-  reporter_name: string;
+  created_at: string;
 };
 
-/**
- * Calls backend to create an issue.
- */
-export async function createIssue(projectId: string, payload: CreateIssuePayload) {
-  const res = await fetch(
-    `${import.meta.env.VITE_PROJECT_API_BASE_URL}/projects/${projectId}/issues/create`,
-    {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-      },
-      body: JSON.stringify(payload),
-    },
-  );
+export type AnalyticsProjectsResponse = {
+  projects: AnalyticsProject[];
+};
 
-  return res.json();
+export type AnalyticsRequest = {
+  epic_id?: number | null;
+  user_id?: string | null;
+};
+
+export type BreakdownItem = {
+  name: string;
+  count: number;
+};
+
+export type CombinedAnalytics = {
+  status: string;
+  priority: string;
+  issue_type: string;
+  count: number;
+};
+
+export type AnalyticsResponse = {
+  total_issues: number;
+  by_status: BreakdownItem[];
+  by_priority: BreakdownItem[];
+  by_type: BreakdownItem[];
+  combined: CombinedAnalytics[];
+};
+
+export async function getAnalyticsProjects(): Promise<AnalyticsProjectsResponse> {
+  const { data } = await api.get<AnalyticsProjectsResponse>("/projects/analytics/u");
+  return data;
+}
+
+export async function postProjectAnalytics(
+  projectId: string,
+  request: AnalyticsRequest,
+): Promise<AnalyticsResponse> {
+  const { data } = await api.post<AnalyticsResponse>(`/projects/analytics/${projectId}`, {
+    epic_id: request.epic_id ?? null,
+    user_id: request.user_id ?? null,
+  });
+  return data;
 }
