@@ -1,4 +1,4 @@
-import type { BreakdownItem } from "./api";
+import type { BreakdownItem } from "../api/analytics";
 
 export type ProfileIssueMetrics = {
   open: number;

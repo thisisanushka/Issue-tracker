@@ -3,9 +3,9 @@ import {
   type AnalyticsProject,
   type AnalyticsResponse,
   getAnalyticsProjects,
-  getApiErrorMessage,
   postProjectAnalytics,
-} from "../lib/api";
+} from "../api/analytics";
+import { getApiErrorMessage } from "../lib/api";
 
 export type MockProjectOption = {
   id: string;

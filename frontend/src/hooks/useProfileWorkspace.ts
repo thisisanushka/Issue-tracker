@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
-import { getApiErrorMessage, getUserProfile, type UserProfile } from "../lib/api";
+import { getUserProfile, type UserProfile } from "../api/user";
+import { getApiErrorMessage } from "../lib/api";
 import { useAuthStore } from "../store/authStore";
 import { useProfileWorkspaceStore } from "../store/profileWorkspaceStore";
 

@@ -1,8 +1,8 @@
 import { useEffect, useMemo, useRef } from "react";
 import { useShallow } from "zustand/shallow";
+import type { BreakdownItem, CombinedAnalytics } from "../api/analytics";
 import { ProjectHeader } from "../components/ProjectHeader";
 import { useAuth } from "../hooks/useAuth";
-import type { BreakdownItem, CombinedAnalytics } from "../lib/api";
 import { useAnalyticsStore } from "../store/analyticsStore";
 
 type BreakdownBlockProps = {

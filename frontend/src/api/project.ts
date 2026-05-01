@@ -1,6 +1,6 @@
-import type { AnalyticsRequest, AnalyticsResponse } from "../lib/api";
 import { projectApi } from "../lib/projectApi";
 import type { ProjectDetail, ProjectListItem, ProjectMember } from "../types/project";
+import type { AnalyticsRequest, AnalyticsResponse } from "./analytics";
 
 export type { ProjectDetail, ProjectListItem, ProjectMember } from "../types/project";
 

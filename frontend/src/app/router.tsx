@@ -6,7 +6,6 @@ import { AuthSuccess } from "../pages/AuthSuccess";
 import { CreateIssue } from "../pages/CreateIssue";
 import { CreateProject } from "../pages/CreateProject";
 import { Dashboard } from "../pages/Dashboard";
-import { Home } from "../pages/Home";
 import { IssueDetail } from "../pages/IssueDetail";
 import { Login } from "../pages/Login";
 import { MyIssues } from "../pages/MyIssues";
@@ -20,8 +19,8 @@ import { RootLayout } from "./RootLayout";
  * AppRouter
  *
  * Defines all application routes including:
- * - Public routes (home, login, register)
- * - Auth routes
+ * - Public routes (login, register)
+ * - Auth callback routes
  * - Protected routes (dashboard, profile, projects, issues)
  */
 export function AppRouter() {
@@ -30,9 +29,10 @@ export function AppRouter() {
       <Routes>
         <Route path="/" element={<RootLayout />}>
           {/* Public Routes */}
-          <Route index element={<Home />} />
+          <Route index element={<Navigate to="/login" replace />} />
           <Route path="login" element={<Login />} />
           <Route path="register" element={<Register />} />
+          <Route path="reister" element={<Navigate to="/register" replace />} />
           <Route path="auth/success" element={<AuthSuccess />} />
           <Route path="auth/error" element={<AuthError />} />
 
@@ -41,7 +41,7 @@ export function AppRouter() {
             <Route path="dashboard" element={<Dashboard />} />
             <Route path="analytics" element={<Analytics />} />
             <Route path="profile" element={<ProfileDashboard />} />
-            <Route path="/projects/create" element={<CreateProject />} />
+            <Route path="projects/create" element={<CreateProject />} />
             <Route path="issues/create" element={<CreateIssue />} />
             <Route path="my-issues" element={<MyIssues />} />
             <Route path="projects" element={<ProjectsList />} />
@@ -51,7 +51,7 @@ export function AppRouter() {
           </Route>
 
           {/* Fallback */}
-          <Route path="*" element={<Navigate to="/" replace />} />
+          <Route path="*" element={<Navigate to="/login" replace />} />
         </Route>
       </Routes>
     </BrowserRouter>
