@@ -1,9 +1,14 @@
 import { useNavigate } from "react-router-dom";
 import { Button } from "../components/Button";
+import { PageHeader } from "../components/ui/PageHeader";
+import { PageWrapper } from "../components/ui/PageWrapper";
 import { useAuth } from "../hooks/useAuth";
+import { useDashboardData } from "../hooks/useDashboardData";
 import { getAppName } from "../lib/env";
 
 export function Dashboard() {
+  useDashboardData();
+
   const { user, logout, loading } = useAuth();
   const navigate = useNavigate();
 
@@ -13,26 +18,44 @@ export function Dashboard() {
   }
 
   return (
-    <div className="mx-auto max-w-2xl py-12">
-      <div className="flex flex-col gap-2 border-b border-zinc-200 pb-6 dark:border-zinc-700">
-        <h1 className="text-2xl font-bold text-zinc-900 dark:text-zinc-50">{getAppName()}</h1>
-        <p className="text-sm text-zinc-600 dark:text-zinc-400">Dashboard</p>
-      </div>
-      <div className="mt-8 rounded-xl border border-zinc-200 bg-white p-6 shadow-sm dark:border-zinc-700 dark:bg-zinc-900">
-        <p className="text-sm font-medium text-zinc-500 dark:text-zinc-400">Signed in as</p>
-        <p className="mt-1 text-lg font-semibold text-zinc-900 dark:text-zinc-50">
-          {user?.username}
-        </p>
-        <p className="text-sm text-zinc-600 dark:text-zinc-400">{user?.email}</p>
-        <p className="mt-2 text-xs uppercase tracking-wide text-zinc-500 dark:text-zinc-400">
-          Role: {user?.role}
-        </p>
-        <div className="mt-8">
-          <Button type="button" variant="secondary" loading={loading} onClick={handleLogout}>
-            Sign out
-          </Button>
+    <PageWrapper>
+      <PageHeader title={getAppName()} description="Your workspace overview" />
+
+      <div className="space-y-6">
+        <div className="rounded-xl border border-border bg-card p-6 text-card-foreground shadow-sm sm:p-8">
+          <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
+            Signed in as
+          </p>
+          <p className="mt-2 text-xl font-semibold tracking-tight text-foreground">
+            {user?.username}
+          </p>
+          <p className="mt-1 text-sm text-muted-foreground">{user?.email}</p>
+          <p className="mt-3 inline-flex rounded-full border border-border bg-muted/40 px-2.5 py-0.5 text-xs font-medium text-muted-foreground">
+            Role: {user?.role}
+          </p>
+
+          <div className="mt-8 border-t border-border pt-8">
+            <p className="text-sm font-medium text-foreground">Projects</p>
+            <p className="mt-1 text-sm text-muted-foreground">
+              View your work or start something new.
+            </p>
+            <div className="mt-4 flex flex-wrap gap-3">
+              <Button type="button" variant="secondary" onClick={() => navigate("/projects")}>
+                My projects
+              </Button>
+              <Button type="button" onClick={() => navigate("/projects/new")}>
+                Create project
+              </Button>
+            </div>
+          </div>
+
+          <div className="mt-8 border-t border-border pt-8">
+            <Button type="button" variant="secondary" loading={loading} onClick={handleLogout}>
+              Sign out
+            </Button>
+          </div>
         </div>
       </div>
-    </div>
+    </PageWrapper>
   );
 }
