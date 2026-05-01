@@ -656,7 +656,7 @@ export function IssueDetailPanel({
             </div>
 
             {/* ── Sidebar ───────────────────────────────────────────── */}
-            <aside className="hidden w-56 shrink-0 overflow-y-auto border-l border-zinc-100 px-4 py-5 xl:block dark:border-zinc-800">
+            <aside className="hidden w-56 shrink-0 overflow-y-auto border-l border-zinc-100 px-4 py-5 lg:block dark:border-zinc-800">
               <div className="space-y-5">
                 <SideField label="Status">
                   <span
