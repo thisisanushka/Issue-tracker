@@ -178,13 +178,3 @@ class IssueResponse(BaseModel):
         return _serialize_utc_datetime(value)
 
     model_config = ConfigDict(from_attributes=True)
-
-
-class PaginatedCommentsResponse(BaseModel):
-    """Paginated comments response."""
-
-    issue_id: str
-    total: int
-    limit: int
-    offset: int
-    comments: list[CommentResponse]

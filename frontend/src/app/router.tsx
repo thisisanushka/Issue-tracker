@@ -2,11 +2,13 @@ import { BrowserRouter, Navigate, Route, Routes } from "react-router-dom";
 import { ProtectedRoute } from "../components/ProtectedRoute";
 import { AuthError } from "../pages/AuthError";
 import { AuthSuccess } from "../pages/AuthSuccess";
-import { CreateIssue } from "../pages/CreateIssue";
+import { CreateProject } from "../pages/CreateProject";
 import { Dashboard } from "../pages/Dashboard";
 import { Home } from "../pages/Home";
 import { Login } from "../pages/Login";
 import { ProfileDashboard } from "../pages/ProfileDashboard";
+import { ProjectDetail } from "../pages/ProjectDetail";
+import { ProjectsList } from "../pages/ProjectsList";
 import { Register } from "../pages/Register";
 import { RootLayout } from "./RootLayout";
 
@@ -34,8 +36,9 @@ export function AppRouter() {
           <Route element={<ProtectedRoute />}>
             <Route path="dashboard" element={<Dashboard />} />
             <Route path="profile" element={<ProfileDashboard />} />
-
-            <Route path="projects/:projectId/issues/create" element={<CreateIssue />} />
+            <Route path="/projects/create" element={<CreateProject />} />
+            <Route path="projects" element={<ProjectsList />} />
+            <Route path="projects/:projectId" element={<ProjectDetail />} />
           </Route>
 
           {/* Fallback */}

@@ -5,11 +5,9 @@ from app.db.conn import get_db
 from app.models.analytics import (
     AnalyticsRequest,
     AnalyticsResponse,
-    ListProjectResponse,
 )
 from app.service.analytics import (
     get_analytics,
-    get_project_list_for_user,
 )
 from fastapi import APIRouter, Body, Depends
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -19,12 +17,6 @@ router = APIRouter(prefix="/analytics", tags=["analytics"])
 # dependencies
 DbDep = Annotated[AsyncSession, Depends(get_db)]
 CurrentUserDep = Annotated[dict, Depends(get_current_user_dep)]  # noqa : F401
-
-
-@router.get("/u", response_model=ListProjectResponse)
-async def get_project(current_user: CurrentUserDep, conn: DbDep = DbDep):
-    data = await get_project_list_for_user(current_user, conn)
-    return ListProjectResponse(projects=data)
 
 
 @router.post("/{project_id}")

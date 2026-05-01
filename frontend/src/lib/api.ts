@@ -1,5 +1,5 @@
 import axios, { type AxiosError, type AxiosResponse, type InternalAxiosRequestConfig } from "axios";
-import { getApiBaseUrl } from "./env";
+import { getUserApiBaseUrl } from "./env";
 
 export type AuthUser = {
   id: string;
@@ -24,7 +24,7 @@ function normalizeBaseUrl(url: string): string {
 }
 
 export const api = axios.create({
-  baseURL: normalizeBaseUrl(getApiBaseUrl()),
+  baseURL: normalizeBaseUrl(getUserApiBaseUrl()),
   withCredentials: true,
   headers: {
     "Content-Type": "application/json",
@@ -152,6 +152,11 @@ function ensureRefreshSession(): Promise<void> {
     });
   }
   return refreshPromise;
+}
+
+/** Refreshes session cookies via the user service. Used by other API clients (e.g. project) after 401. */
+export async function refreshSession(): Promise<void> {
+  await api.post("/auth/refresh", undefined, { skipAuthRefresh: true });
 }
 
 api.interceptors.request.use((config) => {
