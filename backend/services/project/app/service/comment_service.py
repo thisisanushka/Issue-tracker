@@ -29,6 +29,10 @@ from app.repo.comment_repo import (
 )
 from sqlalchemy.ext.asyncio import AsyncSession
 
+# Business-rule constants — single source of truth, not scattered in repo layer
+_DELETED_COMMENT_BODY = "This comment was deleted"
+_MENTION_SEARCH_LIMIT = 10
+
 
 async def create_new_comment(
     db: AsyncSession,
@@ -201,7 +205,7 @@ async def delete_existing_comment(
         raise CommentUnauthorized()
 
     # Soft delete comment
-    comment = await soft_delete_comment(db, comment)
+    comment = await soft_delete_comment(db, comment, _DELETED_COMMENT_BODY)
 
     await db.commit()
     await db.refresh(comment)
@@ -253,7 +257,9 @@ async def search_mentions(
         return []
 
     # Search for matching members
-    members = await search_users_for_mentions(db, project_id, query, limit=10)
+    members = await search_users_for_mentions(
+        db, project_id, query, limit=_MENTION_SEARCH_LIMIT
+    )
 
     return [
         SearchMentionResponse(

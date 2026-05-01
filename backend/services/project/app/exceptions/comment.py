@@ -59,7 +59,7 @@ class CommentUnauthorized(AppException):
     def __init__(self) -> None:
         super().__init__(
             message="You are not authorized to modify this comment",
-            status_code=401,
+            status_code=403,
         )
 
 

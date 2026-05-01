@@ -80,10 +80,11 @@ async def update_comment(
 async def soft_delete_comment(
     db: AsyncSession,
     comment: Comment,
+    replacement_body: str,
 ) -> Comment:
     """Soft delete a comment by setting deleted_at and replacing body."""
     comment.deleted_at = datetime.now(UTC)
-    comment.body = "This comment was deleted"
+    comment.body = replacement_body
     comment.updated_at = datetime.now(UTC)
     await db.flush()
     await db.refresh(comment)
