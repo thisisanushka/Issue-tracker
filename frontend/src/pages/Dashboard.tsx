@@ -47,6 +47,16 @@ export function Dashboard() {
                 <Button type="button" onClick={() => navigate("/projects/create")}>
                   Create project
                 </Button>
+                <Button
+                  type="button"
+                  variant="secondary"
+                  onClick={() => navigate("/issues/create")}
+                >
+                  Create issue
+                </Button>
+                <Button type="button" variant="secondary" onClick={() => navigate("/my-issues")}>
+                  My issues
+                </Button>
               </div>
             </div>
 

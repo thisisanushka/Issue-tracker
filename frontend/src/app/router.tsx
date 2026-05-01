@@ -3,10 +3,13 @@ import { ProtectedRoute } from "../components/ProtectedRoute";
 import { Analytics } from "../pages/Analytics";
 import { AuthError } from "../pages/AuthError";
 import { AuthSuccess } from "../pages/AuthSuccess";
+import { CreateIssue } from "../pages/CreateIssue";
 import { CreateProject } from "../pages/CreateProject";
 import { Dashboard } from "../pages/Dashboard";
 import { Home } from "../pages/Home";
+import { IssueDetail } from "../pages/IssueDetail";
 import { Login } from "../pages/Login";
+import { MyIssues } from "../pages/MyIssues";
 import { ProfileDashboard } from "../pages/ProfileDashboard";
 import { ProjectDetail } from "../pages/ProjectDetail";
 import { ProjectsList } from "../pages/ProjectsList";
@@ -19,7 +22,7 @@ import { RootLayout } from "./RootLayout";
  * Defines all application routes including:
  * - Public routes (home, login, register)
  * - Auth routes
- * - Protected routes (dashboard, profile, create issue)
+ * - Protected routes (dashboard, profile, projects, issues)
  */
 export function AppRouter() {
   return (
@@ -39,7 +42,11 @@ export function AppRouter() {
             <Route path="analytics" element={<Analytics />} />
             <Route path="profile" element={<ProfileDashboard />} />
             <Route path="/projects/create" element={<CreateProject />} />
+            <Route path="issues/create" element={<CreateIssue />} />
+            <Route path="my-issues" element={<MyIssues />} />
             <Route path="projects" element={<ProjectsList />} />
+            <Route path="projects/:projectId/issues/:issueId" element={<IssueDetail />} />
+            <Route path="projects/:projectId/issues/create" element={<CreateIssue />} />
             <Route path="projects/:projectId" element={<ProjectDetail />} />
           </Route>
 
