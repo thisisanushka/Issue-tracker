@@ -4,6 +4,7 @@ from typing import Any
 from uuid import UUID
 
 from app.db.schemas.project import Project, ProjectMember, ProjectRole
+from app.exceptions.project import ProjectAccessDenied, ProjectNotFound
 from app.models.project import (
     ProjectCreateRequest,
     ProjectDetailResponse,
@@ -16,7 +17,6 @@ from app.repo.project_repo import (
     get_project_by_id,
     get_user_projects,
 )
-from fastapi import HTTPException, status
 from sqlalchemy.ext.asyncio import AsyncSession
 
 
@@ -77,16 +77,10 @@ async def get_project_detail(
     user_id = UUID(str(current_user["sub"]))
     project = await get_project_by_id(db, project_id)
     if not project:
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND,
-            detail="Project not found",
-        )
+        raise ProjectNotFound(project_id=project_id)
 
     membership = await get_membership(db, project_id, user_id)
     if not membership:
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND,
-            detail="Project not found",
-        )
+        raise ProjectAccessDenied(project_id=project_id)
 
     return ProjectDetailResponse.model_validate(project, from_attributes=True)

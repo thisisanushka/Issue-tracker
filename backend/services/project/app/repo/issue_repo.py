@@ -8,7 +8,7 @@ from app.db.schemas.comment import Comment
 from app.db.schemas.issue import Issue
 from app.db.schemas.project import Project
 from sqlalchemy import String as SAString
-from sqlalchemy import cast, func, select, update
+from sqlalchemy import cast, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 
@@ -42,24 +42,14 @@ async def get_issue_by_id(
 async def get_comments_for_issue(
     db: AsyncSession,
     issue_id: str,
-    limit: int = 20,
-    offset: int = 0,
-) -> tuple[list[Comment], int]:
-    """Fetch comments with pagination."""
-    count_result = await db.execute(
-        select(func.count(Comment.id)).where(
-            cast(Comment.issue_id, SAString) == issue_id
-        )
-    )
-    total: int = count_result.scalar_one()
-
+) -> list[Comment]:
+    """Fetch all comments for an issue ordered by creation time."""
     result = await db.execute(
         select(Comment)
         .where(cast(Comment.issue_id, SAString) == issue_id)
-        .offset(offset)
-        .limit(limit)
+        .order_by(Comment.created_at)
     )
-    return list(result.scalars().all()), total
+    return list(result.scalars().all())
 
 
 async def create_issue(db: AsyncSession, **kwargs) -> Issue:

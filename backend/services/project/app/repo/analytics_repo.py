@@ -1,18 +1,9 @@
 from uuid import UUID
 
 from app.db.schemas.issue import Issue
-from app.db.schemas.project import Project, ProjectMember
+from app.db.schemas.project import Project
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
-
-
-async def get_user_projects(db: AsyncSession, user_id: UUID) -> list[Project]:
-    result = await db.execute(
-        select(Project)
-        .join(ProjectMember, ProjectMember.project_id == Project.project_id)
-        .where(ProjectMember.user_id == user_id)
-    )
-    return list(result.scalars().all())
 
 
 async def get_project_analytics(project_id: UUID, db: AsyncSession) -> dict:
