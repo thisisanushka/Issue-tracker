@@ -25,7 +25,7 @@ export function AppRouter() {
           <Route element={<ProtectedRoute />}>
             <Route path="dashboard" element={<Dashboard />} />
             <Route path="profile" element={<ProfileDashboard />} />
-            <Route path="projects/new" element={<CreateProject />} />
+            <Route path="/projects/create" element={<CreateProject />} />
             <Route path="projects" element={<ProjectsList />} />
             <Route path="projects/:projectId" element={<ProjectDetail />} />
           </Route>

@@ -18,7 +18,7 @@ export function ProjectsList() {
         title="My projects"
         description="Projects you belong to"
         actions={
-          <Button type="button" onClick={() => navigate("/projects/new")}>
+          <Button type="button" onClick={() => navigate("/projects/create")}>
             Create project
           </Button>
         }
@@ -39,7 +39,7 @@ export function ProjectsList() {
           ) : projectsList.length === 0 ? (
             <p className="text-sm text-muted-foreground">
               No projects yet.{" "}
-              <Link to="/projects/new" className="font-medium text-primary hover:underline">
+              <Link to="/projects/create" className="font-medium text-primary hover:underline">
                 Create your first project
               </Link>
               .

@@ -122,7 +122,7 @@ export function ProjectDetail() {
             <Link to="/projects" className="font-medium text-primary hover:underline">
               All projects
             </Link>
-            <Link to="/projects/new" className="font-medium text-primary hover:underline">
+            <Link to="/projects/create" className="font-medium text-primary hover:underline">
               Create project
             </Link>
             <Link to="/dashboard" className="font-medium text-primary hover:underline">
