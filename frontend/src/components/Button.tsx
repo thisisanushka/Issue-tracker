@@ -23,14 +23,13 @@ export function Button({
       disabled={isDisabled}
       className={clsx(
         "inline-flex items-center justify-center gap-2 rounded-lg px-4 py-2.5 text-sm font-semibold transition",
-        "focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-500",
+        "focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring",
         "disabled:cursor-not-allowed disabled:opacity-60",
         variant === "primary" &&
-          "bg-sky-600 text-white hover:bg-sky-700 active:bg-sky-800 dark:bg-sky-500 dark:hover:bg-sky-600",
+          "bg-primary text-primary-foreground shadow-sm hover:brightness-110 active:brightness-95",
         variant === "secondary" &&
-          "border border-zinc-300 bg-white text-zinc-900 hover:bg-zinc-50 dark:border-zinc-600 dark:bg-zinc-800 dark:text-zinc-100 dark:hover:bg-zinc-700",
-        variant === "ghost" &&
-          "text-sky-700 hover:bg-sky-50 dark:text-sky-300 dark:hover:bg-sky-950/50",
+          "border border-border bg-background text-foreground shadow-sm hover:bg-muted",
+        variant === "ghost" && "text-primary hover:bg-muted/80",
         className,
       )}
       {...props}

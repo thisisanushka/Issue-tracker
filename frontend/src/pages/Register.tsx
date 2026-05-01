@@ -71,10 +71,10 @@ export function Register() {
 
   return (
     <div className="flex min-h-[calc(100vh-4rem)] items-center justify-center px-4 py-12">
-      <div className="w-full max-w-md rounded-2xl border border-zinc-200 bg-white p-8 shadow-lg dark:border-zinc-700 dark:bg-zinc-900">
+      <div className="w-full max-w-md rounded-xl border border-border bg-card p-8 text-card-foreground shadow-sm">
         <div className="mb-8 text-center">
-          <h1 className="text-2xl font-bold text-zinc-900 dark:text-zinc-50">{getAppName()}</h1>
-          <p className="mt-2 text-sm text-zinc-600 dark:text-zinc-400">Create your account</p>
+          <h1 className="text-2xl font-semibold tracking-tight text-foreground">{getAppName()}</h1>
+          <p className="mt-2 text-sm text-muted-foreground">Create your account</p>
         </div>
 
         <FormError message={apiFormError} />
@@ -85,7 +85,6 @@ export function Register() {
             name="email"
             type="email"
             autoComplete="email"
-            autoFocus
             value={email}
             onChange={(ev) => {
               setEmail(ev.target.value);
@@ -147,14 +146,14 @@ export function Register() {
           </Button>
         </form>
 
-        <p className="mt-8 text-center text-sm text-zinc-600 dark:text-zinc-400">
+        <p className="mt-8 text-center text-sm text-muted-foreground">
           Already have an account?{" "}
-          <Link to="/login" className="font-medium text-sky-700 hover:underline dark:text-sky-300">
+          <Link to="/login" className="font-medium text-primary hover:underline">
             Sign in
           </Link>
         </p>
-        <p className="mt-3 text-center text-sm text-zinc-600 dark:text-zinc-400">
-          <Link to="/" className="font-medium text-sky-700 hover:underline dark:text-sky-300">
+        <p className="mt-3 text-center text-sm text-muted-foreground">
+          <Link to="/" className="font-medium text-primary hover:underline">
             Back to home
           </Link>
         </p>
