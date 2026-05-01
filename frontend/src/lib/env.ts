@@ -51,6 +51,3 @@ export function getFrontendErrorRedirectPath(): string {
 /**
  * Returns project API base URL from environment variables.
  */
-export function getProjectApiBaseUrl(): string {
-  return import.meta.env.VITE_PROJECT_API_BASE_URL;
-}

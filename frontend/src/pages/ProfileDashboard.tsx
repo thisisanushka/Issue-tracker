@@ -1,154 +1,146 @@
-import { useEffect, useMemo, useState } from "react";
-import { getApiErrorMessage, getUserProfile, type UserProfile } from "../lib/api";
+import { useMemo } from "react";
+import { PageHeader } from "../components/ui/PageHeader";
+import { PageWrapper } from "../components/ui/PageWrapper";
+import { useProfileWorkspace } from "../hooks/useProfileWorkspace";
 
 function initials(name: string): string {
   return name.slice(0, 1).toUpperCase();
 }
 
 export function ProfileDashboard() {
-  const [profile, setProfile] = useState<UserProfile | null>(null);
-  const [error, setError] = useState<string | null>(null);
-  const [loading, setLoading] = useState(true);
+  const {
+    userId,
+    profile,
+    profileError,
+    profileLoading,
+    projects,
+    issuesMetrics,
+    workspaceLoading,
+    workspaceError,
+  } = useProfileWorkspace();
 
-  useEffect(() => {
-    let isMounted = true;
+  const projectsAssigned = projects.length;
 
-    async function loadProfile() {
-      try {
-        setLoading(true);
-        setError(null);
-        const data = await getUserProfile();
-        if (isMounted) {
-          setProfile(data);
-        }
-      } catch (err) {
-        if (isMounted) {
-          setError(getApiErrorMessage(err));
-        }
-      } finally {
-        if (isMounted) {
-          setLoading(false);
-        }
-      }
-    }
+  const totalAssignedIssues = useMemo(
+    () => issuesMetrics.open + issuesMetrics.in_progress + issuesMetrics.done,
+    [issuesMetrics],
+  );
 
-    loadProfile();
+  const pageLoading = profileLoading || workspaceLoading;
 
-    return () => {
-      isMounted = false;
-    };
-  }, []);
-
-  const totalIssues = useMemo(() => {
-    if (!profile) {
-      return 0;
-    }
+  if (!userId) {
     return (
-      profile.issues_metrics.open + profile.issues_metrics.in_progress + profile.issues_metrics.done
+      <div className="min-h-[calc(100vh-4rem)] bg-muted/15">
+        <PageWrapper className="!max-w-5xl">
+          <PageHeader title="Profile" description="Sign in to view your profile." />
+          <p className="text-sm text-muted-foreground">No active session.</p>
+        </PageWrapper>
+      </div>
     );
-  }, [profile]);
+  }
 
   return (
-    <main className="min-h-screen bg-gradient-to-br from-slate-100 via-zinc-50 to-sky-100 p-6 text-slate-900 md:p-10">
-      <section className="mx-auto max-w-5xl rounded-3xl border border-white/70 bg-white/80 p-6 shadow-xl backdrop-blur md:p-10">
-        <header className="mb-8 flex items-center justify-between gap-4">
-          <div>
-            <p className="text-xs font-semibold uppercase tracking-[0.16em] text-sky-700">
-              Profile Info
-            </p>
-            <h1 className="mt-2 text-3xl font-black tracking-tight text-slate-900 md:text-4xl">
-              Account Overview
-            </h1>
-          </div>
-        </header>
+    <div className="min-h-[calc(100vh-4rem)] bg-muted/15">
+      <PageWrapper className="!max-w-5xl">
+        <PageHeader title="Account overview" description="Profile info and your workspace stats." />
 
-        {loading ? <p className="text-sm text-slate-500">Loading profile...</p> : null}
+        <div className="space-y-4">
+          {pageLoading ? (
+            <p className="text-sm text-muted-foreground">Loading profile and workspace…</p>
+          ) : null}
 
-        {error ? (
-          <div className="rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-700">
-            {error}
-          </div>
-        ) : null}
+          {profileError ? (
+            <div className="rounded-xl border border-destructive/30 bg-destructive/5 px-4 py-3 text-sm text-destructive">
+              {profileError}
+            </div>
+          ) : null}
 
-        {profile ? (
-          <div className="grid gap-6 md:grid-cols-3">
-            <article className="rounded-2xl border border-slate-200 bg-white p-5 md:col-span-2">
-              <div className="mb-5 flex items-center gap-4">
-                {profile.avatar ? (
-                  <img
-                    src={profile.avatar}
-                    alt={`${profile.username} avatar`}
-                    className="h-16 w-16 rounded-2xl object-cover ring-2 ring-sky-200"
-                  />
-                ) : (
-                  <div className="grid h-16 w-16 place-items-center rounded-2xl bg-slate-900 text-xl font-bold text-white ring-2 ring-sky-200">
-                    {initials(profile.username)}
+          {workspaceError ? (
+            <div className="rounded-xl border border-destructive/30 bg-destructive/5 px-4 py-3 text-sm text-destructive">
+              {workspaceError}
+            </div>
+          ) : null}
+
+          {profile ? (
+            <div className="grid gap-6 md:grid-cols-3">
+              <article className="rounded-xl border border-border bg-card p-6 text-card-foreground shadow-sm md:col-span-2 sm:p-8">
+                <div className="mb-6 flex items-center gap-4">
+                  {profile.avatar ? (
+                    <img
+                      src={profile.avatar}
+                      alt=""
+                      className="h-16 w-16 rounded-xl object-cover ring-2 ring-border"
+                    />
+                  ) : (
+                    <div className="grid h-16 w-16 place-items-center rounded-xl bg-primary text-xl font-semibold text-primary-foreground ring-2 ring-border">
+                      {initials(profile.username)}
+                    </div>
+                  )}
+                  <div>
+                    <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
+                      Username
+                    </p>
+                    <p className="text-lg font-semibold tracking-tight text-foreground">
+                      {profile.username}
+                    </p>
                   </div>
-                )}
-                <div>
-                  <p className="text-xs font-semibold uppercase tracking-widest text-slate-500">
-                    Username
-                  </p>
-                  <p className="text-lg font-bold">{profile.username}</p>
                 </div>
-              </div>
 
-              <dl className="grid gap-4 sm:grid-cols-2">
-                <div className="rounded-xl bg-slate-50 p-4">
-                  <dt className="text-xs font-semibold uppercase tracking-wider text-slate-500">
-                    Email
-                  </dt>
-                  <dd className="mt-1 text-sm font-medium text-slate-800">{profile.email}</dd>
-                </div>
-                <div className="rounded-xl bg-slate-50 p-4">
-                  <dt className="text-xs font-semibold uppercase tracking-wider text-slate-500">
-                    Role
-                  </dt>
-                  <dd className="mt-1 text-sm font-medium text-slate-800">{profile.role}</dd>
-                </div>
-                <div className="rounded-xl bg-slate-50 p-4">
-                  <dt className="text-xs font-semibold uppercase tracking-wider text-slate-500">
-                    Projects Assigned
-                  </dt>
-                  <dd className="mt-1 text-sm font-medium text-slate-800">
-                    {profile.projects_assigned}
-                  </dd>
-                </div>
-                <div className="rounded-xl bg-slate-50 p-4">
-                  <dt className="text-xs font-semibold uppercase tracking-wider text-slate-500">
-                    Total Issues
-                  </dt>
-                  <dd className="mt-1 text-sm font-medium text-slate-800">{totalIssues}</dd>
-                </div>
-              </dl>
-            </article>
+                <dl className="grid gap-4 sm:grid-cols-2">
+                  <div className="rounded-xl border border-border bg-muted/30 p-4">
+                    <dt className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
+                      Email
+                    </dt>
+                    <dd className="mt-1 text-sm font-medium text-foreground">{profile.email}</dd>
+                  </div>
+                  <div className="rounded-xl border border-border bg-muted/30 p-4">
+                    <dt className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
+                      Projects you&apos;re on
+                    </dt>
+                    <dd className="mt-1 text-sm font-medium text-foreground">{projectsAssigned}</dd>
+                  </div>
+                  <div className="rounded-xl border border-border bg-muted/30 p-4 sm:col-span-2">
+                    <dt className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
+                      Your assigned issues (all projects)
+                    </dt>
+                    <dd className="mt-1 text-sm font-medium text-foreground">
+                      {totalAssignedIssues}
+                    </dd>
+                  </div>
+                </dl>
+              </article>
 
-            <aside className="rounded-2xl border border-slate-200 bg-white p-5">
-              <p className="text-xs font-semibold uppercase tracking-wider text-slate-500">
-                Issues Metrics
-              </p>
-              <div className="mt-4 space-y-3">
-                <div className="rounded-lg bg-amber-50 px-3 py-2">
-                  <p className="text-xs uppercase tracking-wide text-amber-700">Open</p>
-                  <p className="text-xl font-bold text-amber-900">{profile.issues_metrics.open}</p>
+              <aside className="rounded-xl border border-border bg-card p-6 text-card-foreground shadow-sm sm:p-8">
+                <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
+                  Assigned issues by status
+                </p>
+                <div className="mt-4 space-y-3">
+                  <div className="rounded-lg border border-border bg-muted/20 px-3 py-2">
+                    <p className="text-xs uppercase tracking-wide text-muted-foreground">Open</p>
+                    <p className="text-xl font-semibold text-foreground">{issuesMetrics.open}</p>
+                  </div>
+                  <div className="rounded-lg border border-border bg-muted/20 px-3 py-2">
+                    <p className="text-xs uppercase tracking-wide text-muted-foreground">
+                      In progress
+                    </p>
+                    <p className="text-xl font-semibold text-foreground">
+                      {issuesMetrics.in_progress}
+                    </p>
+                  </div>
+                  <div className="rounded-lg border border-border bg-muted/20 px-3 py-2">
+                    <p className="text-xs uppercase tracking-wide text-muted-foreground">Done</p>
+                    <p className="text-xl font-semibold text-foreground">{issuesMetrics.done}</p>
+                  </div>
                 </div>
-                <div className="rounded-lg bg-sky-50 px-3 py-2">
-                  <p className="text-xs uppercase tracking-wide text-sky-700">In Progress</p>
-                  <p className="text-xl font-bold text-sky-900">
-                    {profile.issues_metrics.in_progress}
-                  </p>
-                </div>
-                <div className="rounded-lg bg-emerald-50 px-3 py-2">
-                  <p className="text-xs uppercase tracking-wide text-emerald-700">Done</p>
-                  <p className="text-xl font-bold text-emerald-900">
-                    {profile.issues_metrics.done}
-                  </p>
-                </div>
-              </div>
-            </aside>
-          </div>
-        ) : null}
-      </section>
-    </main>
+              </aside>
+            </div>
+          ) : null}
+
+          {!pageLoading && !profile && !profileError ? (
+            <p className="text-sm text-muted-foreground">No profile data.</p>
+          ) : null}
+        </div>
+      </PageWrapper>
+    </div>
   );
 }

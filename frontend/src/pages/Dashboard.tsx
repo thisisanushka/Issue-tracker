@@ -18,44 +18,46 @@ export function Dashboard() {
   }
 
   return (
-    <PageWrapper>
-      <PageHeader title={getAppName()} description="Your workspace overview" />
+    <div className="min-h-[calc(100vh-4rem)] bg-muted/15">
+      <PageWrapper>
+        <PageHeader title={getAppName()} description="Your workspace overview" />
 
-      <div className="space-y-6">
-        <div className="rounded-xl border border-border bg-card p-6 text-card-foreground shadow-sm sm:p-8">
-          <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
-            Signed in as
-          </p>
-          <p className="mt-2 text-xl font-semibold tracking-tight text-foreground">
-            {user?.username}
-          </p>
-          <p className="mt-1 text-sm text-muted-foreground">{user?.email}</p>
-          <p className="mt-3 inline-flex rounded-full border border-border bg-muted/40 px-2.5 py-0.5 text-xs font-medium text-muted-foreground">
-            Role: {user?.role}
-          </p>
-
-          <div className="mt-8 border-t border-border pt-8">
-            <p className="text-sm font-medium text-foreground">Projects</p>
-            <p className="mt-1 text-sm text-muted-foreground">
-              View your work or start something new.
+        <div className="space-y-6">
+          <div className="rounded-xl border border-border bg-card p-6 text-card-foreground shadow-sm sm:p-8">
+            <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
+              Signed in as
             </p>
-            <div className="mt-4 flex flex-wrap gap-3">
-              <Button type="button" variant="secondary" onClick={() => navigate("/projects")}>
-                My projects
-              </Button>
-              <Button type="button" onClick={() => navigate("/projects/create")}>
-                Create project
+            <p className="mt-2 text-xl font-semibold tracking-tight text-foreground">
+              {user?.username}
+            </p>
+            <p className="mt-1 text-sm text-muted-foreground">{user?.email}</p>
+
+            <div className="mt-8 border-t border-border pt-8">
+              <p className="text-sm font-medium text-foreground">Projects</p>
+              <p className="mt-1 text-sm text-muted-foreground">
+                View your work or start something new.
+              </p>
+              <div className="mt-4 flex flex-wrap gap-3">
+                <Button type="button" variant="secondary" onClick={() => navigate("/profile")}>
+                  Profile
+                </Button>
+                <Button type="button" variant="secondary" onClick={() => navigate("/projects")}>
+                  My projects
+                </Button>
+                <Button type="button" onClick={() => navigate("/projects/create")}>
+                  Create project
+                </Button>
+              </div>
+            </div>
+
+            <div className="mt-8 border-t border-border pt-8">
+              <Button type="button" variant="secondary" loading={loading} onClick={handleLogout}>
+                Sign out
               </Button>
             </div>
           </div>
-
-          <div className="mt-8 border-t border-border pt-8">
-            <Button type="button" variant="secondary" loading={loading} onClick={handleLogout}>
-              Sign out
-            </Button>
-          </div>
         </div>
-      </div>
-    </PageWrapper>
+      </PageWrapper>
+    </div>
   );
 }
