@@ -1,6 +1,7 @@
-﻿import { useState } from "react";
+﻿import { useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useShallow } from "zustand/shallow";
+import { useSearch } from "../../hooks/useSearch";
 import { getBrandWordmark } from "../../lib/env";
 import { useAuthStore } from "../../store/authStore";
 import { AppLogo } from "../AppLogo";
@@ -14,6 +15,8 @@ export function HomeNavbar({ onProfileClick }: Readonly<HomeNavbarProps>) {
   const { user, logout } = useAuthStore(useShallow((s) => ({ user: s.user, logout: s.logout })));
 
   const [dropdownOpen, setDropdownOpen] = useState(false);
+  const { query, setQuery, results, loading, clear } = useSearch();
+  const searchRef = useRef<HTMLDivElement>(null);
   const initials = user?.username ? user.username.slice(0, 2).toUpperCase() : "??";
 
   async function handleLogout() {
@@ -35,9 +38,9 @@ export function HomeNavbar({ onProfileClick }: Readonly<HomeNavbarProps>) {
         <span className="text-sm font-medium tracking-tight">{getBrandWordmark()}</span>
       </div>
 
-      {/* Search bar placeholder */}
+      {/* Search bar */}
       <div className="flex flex-1 items-center">
-        <div className="relative w-full max-w-xs">
+        <div ref={searchRef} className="relative w-full max-w-xs">
           <svg
             className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-zinc-400"
             fill="none"
@@ -55,9 +58,69 @@ export function HomeNavbar({ onProfileClick }: Readonly<HomeNavbarProps>) {
           <input
             type="search"
             placeholder="Search issues…"
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+            onKeyDown={(e) => {
+              if (e.key === "Escape") clear();
+            }}
             className="w-full rounded-md border border-zinc-200 bg-zinc-50 py-1.5 pl-8 pr-3 text-sm text-zinc-700 placeholder-zinc-400 outline-none transition focus:border-sky-400 focus:ring-1 focus:ring-sky-400 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-300 dark:placeholder-zinc-600"
-            readOnly
           />
+
+          {/* Results dropdown */}
+          {query.trim() && (
+            <>
+              <button
+                type="button"
+                className="fixed inset-0 z-10 cursor-default border-0 bg-transparent p-0"
+                onClick={clear}
+                aria-label="Close search"
+              />
+              <div className="absolute left-0 z-20 mt-1 w-80 rounded-xl border border-zinc-200 bg-white py-1 shadow-lg dark:border-zinc-700 dark:bg-zinc-900">
+                {loading && (
+                  <p className="px-4 py-3 text-xs text-zinc-500 dark:text-zinc-400">Searching…</p>
+                )}
+                {!loading && results.length === 0 && (
+                  <p className="px-4 py-3 text-xs text-zinc-500 dark:text-zinc-400">No results</p>
+                )}
+                {!loading &&
+                  results.map((result) => (
+                    <button
+                      key={result.id}
+                      type="button"
+                      onClick={() => {
+                        clear();
+                        if (result.type === "project") {
+                          navigate(`/projects/${result.id}`);
+                        } else {
+                          navigate("/home");
+                        }
+                      }}
+                      className="flex w-full items-start gap-3 px-4 py-2.5 text-left transition-colors hover:bg-zinc-50 dark:hover:bg-zinc-800"
+                    >
+                      <span
+                        className={`mt-0.5 shrink-0 rounded px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide ${
+                          result.type === "project"
+                            ? "bg-sky-100 text-sky-700 dark:bg-sky-900/40 dark:text-sky-300"
+                            : "bg-amber-100 text-amber-700 dark:bg-amber-900/40 dark:text-amber-300"
+                        }`}
+                      >
+                        {result.type ?? "item"}
+                      </span>
+                      <div className="min-w-0">
+                        <p className="truncate text-sm font-medium text-zinc-800 dark:text-zinc-100">
+                          {result.title ?? result.id}
+                        </p>
+                        {result.description && (
+                          <p className="truncate text-xs text-zinc-500 dark:text-zinc-400">
+                            {result.description}
+                          </p>
+                        )}
+                      </div>
+                    </button>
+                  ))}
+              </div>
+            </>
+          )}
         </div>
       </div>
 

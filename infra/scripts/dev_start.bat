@@ -80,6 +80,13 @@ echo [User] Starting on port 8003...
 start "User Service (8003)" cmd /k "uv run uvicorn app.main:app --host 0.0.0.0 --port 8003 --reload"
 timeout /t 2 /nobreak >nul
 
+cd "%REPO_ROOT%\backend\services\search"
+echo [Search] Running uv sync...
+call uv sync
+echo [Search] Starting on port 8004...
+start "Search Service (8004)" cmd /k "uv run uvicorn app.main:app --host 0.0.0.0 --port 8004 --reload"
+timeout /t 2 /nobreak >nul
+
 REM Frontend
 echo.
 echo Starting frontend...

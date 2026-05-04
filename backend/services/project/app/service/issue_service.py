@@ -2,6 +2,7 @@
 Issue application services: list, create, retrieve, update.
 """
 
+from app.core.config import settings
 from app.core.logger import logger
 from app.db.schemas.issue import Priority, Status
 from app.exceptions.issue import (
@@ -28,6 +29,7 @@ from app.repo.issue_repo import (
     increment_project_total_issues,
     update_issue,
 )
+from app.service.kafka_producer import kafka_producer, messaging_factory
 from sqlalchemy.ext.asyncio import AsyncSession
 
 
@@ -110,6 +112,19 @@ async def create_new_issue(
         body.reporter_id,
         issue_id,
     )
+
+    try:
+        event = messaging_factory(
+            settings.KAFKA_EVENT_SEARCH_ISSUE_CREATED,
+            {
+                "issue_id": issue.issue_id,
+                "title": issue.title,
+                "description": issue.description,
+            },
+        )
+        await kafka_producer.send(settings.KAFKA_TOPIC_SEARCH, event)
+    except Exception as exc:
+        logger.error("Failed to publish issue.created event: %s", exc)
 
     return IssueResponse.model_validate(issue)
 
