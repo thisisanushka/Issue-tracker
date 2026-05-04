@@ -10,6 +10,11 @@ class Settings(BaseSettings):
     MEILI_HOST: str = "http://localhost:7700"
     MEILI_PORT: int = 7700
 
+    KAFKA_BROKER: str = "localhost:9094"
+    KAFKA_TOPIC_SEARCH: str = "search"
+    KAFKA_EVENT_SEARCH_ISSUE_CREATED: str = "issue.index"
+    KAFKA_EVENT_SEARCH_PROJECT_CREATED: str = "project.index"
+
     model_config = SettingsConfigDict(env_file=".env")
 
     @model_validator(mode="before")

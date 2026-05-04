@@ -3,6 +3,8 @@
 from typing import Any
 from uuid import UUID
 
+from app.core.config import settings
+from app.core.logger import logger
 from app.db.schemas.project import Project, ProjectMember, ProjectRole
 from app.exceptions.project import (
     ProjectAccessDenied,
@@ -24,6 +26,7 @@ from app.repo.project_repo import (
     get_user_projects,
     list_project_members,
 )
+from app.service.kafka_producer import kafka_producer, messaging_factory
 from sqlalchemy.ext.asyncio import AsyncSession
 
 
@@ -65,6 +68,20 @@ async def create_project_service(
 
     await db.commit()
     await db.refresh(project)
+
+    try:
+        event = messaging_factory(
+            settings.KAFKA_EVENT_SEARCH_PROJECT_CREATED,
+            {
+                "project_id": project.project_id,
+                "title": project.title,
+                "description": project.description,
+            },
+        )
+        await kafka_producer.send(settings.KAFKA_TOPIC_SEARCH, event)
+    except Exception as exc:
+        logger.error("Failed to publish project.created event: %s", exc)
+
     return ProjectDetailResponse.model_validate(project, from_attributes=True)
 
 

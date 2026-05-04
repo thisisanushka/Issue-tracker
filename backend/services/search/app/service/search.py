@@ -1,1 +1,62 @@
-"""Search logic, insert pick up from the messenger, the get endpoint."""
+"""Search logic: index documents into Meilisearch from Kafka events."""
+
+from app.core.config import settings
+from app.core.logger import logger
+from fastapi import HTTPException
+from meilisearch_python_sdk import AsyncClient
+
+SEARCH_INDEX = "search"
+
+
+async def index_document(document: dict) -> None:
+    """Upsert a single document into the Meilisearch search index."""
+    async with AsyncClient(settings.MEILI_HOST, settings.MEILI_MASTER_KEY) as client:
+        index = await client.get_or_create_index(SEARCH_INDEX, primary_key="id")
+        await index.add_documents([document])
+
+
+async def handle_event(event: dict) -> None:
+    """
+    Route a Kafka event to the correct indexing handler.
+
+    Expected shape: {"event": "<event_name>", "payload": {...}}
+    """
+    event_name = event.get("event")
+    payload = event.get("payload", {})
+
+    if event_name == settings.KAFKA_EVENT_SEARCH_PROJECT_CREATED:
+        document = {
+            "id": payload["project_id"],
+            "title": payload.get("title", ""),
+            "description": payload.get("description", ""),
+            "type": "project",
+        }
+        await index_document(document)
+        logger.info("Indexed project document: id={}", document["id"])
+
+    elif event_name == settings.KAFKA_EVENT_SEARCH_ISSUE_CREATED:
+        document = {
+            "id": payload["issue_id"],
+            "title": payload.get("title", ""),
+            "description": payload.get("description", ""),
+            "type": "issue",
+        }
+        await index_document(document)
+        logger.info("Indexed issue document: id={}", document["id"])
+
+    else:
+        logger.warning("Received unknown event: {}", event_name)
+
+
+async def search_query(query: str) -> list[dict]:
+    """Perform a search query against the Meilisearch index."""
+    try:
+        async with AsyncClient(
+            settings.MEILI_HOST, settings.MEILI_MASTER_KEY
+        ) as client:
+            index = await client.get_or_create_index(SEARCH_INDEX, primary_key="id")
+            results = await index.search(query)
+            return results.hits
+    except Exception as exc:
+        logger.exception("Unexpected error during search: {}", exc)
+        raise HTTPException(status_code=500, detail="Internal search error") from exc
