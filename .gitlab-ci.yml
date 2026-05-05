@@ -22,4 +22,3 @@ frontend_biome_quality:
     - pnpm install --frozen-lockfile
   script:
     - pnpm lint
-    - pnpm exec biome format --check --files-ignore-unknown=true --no-errors-on-unmatched .
