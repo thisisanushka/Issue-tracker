@@ -1,6 +1,15 @@
 import clsx from "clsx";
-import { type FormEvent, useEffect, useId, useState } from "react";
-import { getIssue, listIssues, patchIssue, postComment } from "../../api/issue";
+import { type FormEvent, useEffect, useId, useRef, useState } from "react";
+import type { MentionResult } from "../../api/issue";
+import {
+  deleteComment,
+  getIssue,
+  listIssues,
+  patchComment,
+  patchIssue,
+  postComment,
+  searchMentions,
+} from "../../api/issue";
 import { getProjectMembers } from "../../api/project";
 import { getApiErrorMessage } from "../../lib/api";
 import { datetimeLocalToDueISO, dueIsoToDatetimeLocalValue } from "../../lib/issueDueDate";
@@ -9,6 +18,7 @@ import { STATUS_CHIP } from "../../lib/issueStatusChips";
 import { useAuthStore } from "../../store/authStore";
 import type { IssueDetail, UpdateIssueRequest } from "../../types/issue";
 import type { ProjectMember } from "../../types/project";
+import { renderWithLinks } from "../../utils/linkify";
 
 // ─── helpers ────────────────────────────────────────────────────────────────
 
