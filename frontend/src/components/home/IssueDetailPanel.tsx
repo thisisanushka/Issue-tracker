@@ -279,6 +279,54 @@ export function IssueDetailPanel({
     }
   }
 
+  // ─── comment edit ─────────────────────────────────────────────────────────
+
+  /**
+   * Opens the inline editor for a comment.
+   */
+  function startEditComment(commentId: string, currentBody: string) {
+    setEditingCommentId(commentId);
+    setEditBody(currentBody);
+    setEditError(null);
+  }
+
+  /**
+   * Saves edited comment.
+   */
+  async function handleSaveEdit(commentId: string) {
+    const trimmed = editBody.trim();
+    if (!trimmed) return;
+
+    setSavingEdit(true);
+    setEditError(null);
+
+    try {
+      await patchComment(projectId, issueId, commentId, trimmed);
+      setEditingCommentId(null);
+      setEditBody("");
+      await refresh();
+    } catch (e) {
+      setEditError(getApiErrorMessage(e));
+    } finally {
+      setSavingEdit(false);
+    }
+  }
+
+  // ─── comment delete ───────────────────────────────────────────────────────
+
+  /**
+   * Soft deletes a comment.
+   */
+  async function handleDeleteComment(commentId: string) {
+    setDeletingCommentId(commentId);
+    try {
+      await deleteComment(projectId, issueId, commentId);
+      await refresh();
+    } finally {
+      setDeletingCommentId(null);
+    }
+  }
+
   // ─── member options ───────────────────────────────────────────────────────
 
   const memberOptions: ProjectMember[] = (() => {
