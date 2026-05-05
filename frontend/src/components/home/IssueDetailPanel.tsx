@@ -156,6 +156,27 @@ export function IssueDetailPanel({
   const parentId = useId();
   const dueId = useId();
   const descId = useId();
+  // ─── comment inline-edit state ────────────────────────────────────────────
+
+  /** ID of the comment currently open in the inline editor, or null. */
+  const [editingCommentId, setEditingCommentId] = useState<string | null>(null);
+  /** Draft text while a comment is being edited inline. */
+  const [editBody, setEditBody] = useState("");
+  const [savingEdit, setSavingEdit] = useState(false);
+  const [editError, setEditError] = useState<string | null>(null);
+  /** ID of the comment whose soft-delete is in flight, or null. */
+  const [deletingCommentId, setDeletingCommentId] = useState<string | null>(null);
+
+  // ─── @mention autocomplete state ─────────────────────────────────────────
+
+  const [mentionResults, setMentionResults] = useState<MentionResult[]>([]);
+  const [showMentionDropdown, setShowMentionDropdown] = useState(false);
+  /** Highlighted row index in the mention dropdown (for keyboard navigation). */
+  const [mentionIndex, setMentionIndex] = useState(0);
+
+  const commentTextareaRef = useRef<HTMLTextAreaElement>(null);
+  /** Debounce timer for the mention search network call. */
+  const mentionDebounceRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   // ─── load issue ───────────────────────────────────────────────────────────
 
