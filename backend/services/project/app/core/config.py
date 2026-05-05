@@ -23,8 +23,14 @@ class Settings(BaseSettings):
 
     KAFKA_BROKER: str = "localhost:9092"
     KAFKA_TOPIC_SEARCH: str = "search"
-    KAFKA_EVENT_SEARCH_ISSUE_CREATED: str = "issue.created"
-    KAFKA_EVENT_SEARCH_PROJECT_CREATED: str = "project.created"
+    KAFKA_TOPIC_NOTIFICATIONS: str = "notifications"
+    KAFKA_EVENT_SEARCH_ISSUE_CREATED: str = "issue.index"
+    KAFKA_EVENT_SEARCH_PROJECT_CREATED: str = "project.index"
+    KAFKA_EVENT_NOTIFICATION_MEMBER_ADDED: str = "project.member_added"
+    KAFKA_EVENT_NOTIFICATION_ISSUE_ASSIGNED: str = "issue.assigned"
+    KAFKA_EVENT_NOTIFICATION_ISSUE_STATUS: str = "issue.status_changed"
+    KAFKA_EVENT_NOTIFICATION_ISSUE_PRIORITY: str = "issue.priority_changed"
+    KAFKA_EVENT_NOTIFICATION_COMMENT_MENTION: str = "comment.user_mentioned"
 
     DEBUG: bool = False
 
