@@ -755,14 +755,39 @@ export function IssueDetailPanel({
                     <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-sky-600 text-[11px] font-bold text-white shadow-sm">
                       {user.username.slice(0, 2).toUpperCase()}
                     </div>
-                    <div className="flex flex-1 flex-col gap-2">
+                    <div className="relative flex flex-1 flex-col gap-2">
                       <textarea
+                        ref={commentTextareaRef}
                         rows={3}
                         value={commentBody}
-                        onChange={(e) => setCommentBody(e.target.value)}
+                        onChange={handleCommentChange}
+                        onKeyDown={handleCommentKeyDown}
                         placeholder="Add a comment…"
                         className="w-full resize-none rounded-xl border border-zinc-200 bg-white px-4 py-3 text-sm text-zinc-800 shadow-sm outline-none transition-all placeholder:text-zinc-400 focus:border-sky-400 focus:ring-2 focus:ring-sky-400/20 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-200 dark:placeholder-zinc-600 dark:focus:border-sky-500"
                       />
+                      {showMentionDropdown && mentionResults.length > 0 && (
+                        <ul className="absolute z-10 mt-1 max-h-40 w-56 overflow-y-auto rounded-lg border border-zinc-200 bg-white shadow-lg dark:border-zinc-700 dark:bg-zinc-900">
+                          {mentionResults.map((r, i) => (
+                            <li key={r.user_id}>
+                              <button
+                                type="button"
+                                onMouseDown={(e) => {
+                                  e.preventDefault();
+                                  insertMention(r.username);
+                                }}
+                                className={clsx(
+                                  "w-full px-3 py-2 text-left text-sm",
+                                  i === mentionIndex
+                                    ? "bg-sky-50 text-sky-700 dark:bg-sky-900/30 dark:text-sky-300"
+                                    : "text-zinc-700 hover:bg-zinc-50 dark:text-zinc-300 dark:hover:bg-zinc-800",
+                                )}
+                              >
+                                @{r.username}
+                              </button>
+                            </li>
+                          ))}
+                        </ul>
+                      )}
                       {commentError && (
                         <p className="text-xs text-rose-600 dark:text-rose-400">{commentError}</p>
                       )}
@@ -802,10 +827,69 @@ export function IssueDetailPanel({
                             <span className="text-[11px] text-zinc-400 dark:text-zinc-500">
                               {timeAgo(c.created_at)}
                             </span>
+                            {user && c.author_id === user.id && editingCommentId !== c.id && (
+                              <div className="ml-auto flex gap-1">
+                                <button
+                                  type="button"
+                                  onClick={() => startEditComment(c.id, c.body)}
+                                  className="rounded px-1.5 py-0.5 text-[11px] text-zinc-400 hover:bg-zinc-100 hover:text-zinc-700 dark:hover:bg-zinc-700 dark:hover:text-zinc-200"
+                                >
+                                  Edit
+                                </button>
+                                <button
+                                  type="button"
+                                  disabled={deletingCommentId === c.id}
+                                  onClick={() => {
+                                    void handleDeleteComment(c.id);
+                                  }}
+                                  className="rounded px-1.5 py-0.5 text-[11px] text-zinc-400 hover:bg-rose-50 hover:text-rose-600 dark:hover:bg-rose-950/30 dark:hover:text-rose-400 disabled:opacity-50"
+                                >
+                                  {deletingCommentId === c.id ? "Deleting…" : "Delete"}
+                                </button>
+                              </div>
+                            )}
                           </div>
-                          <p className="whitespace-pre-wrap px-4 py-3 text-sm leading-relaxed text-zinc-700 dark:text-zinc-300">
-                            {c.body}
-                          </p>
+                          {editingCommentId === c.id ? (
+                            <div className="space-y-2 px-4 py-3">
+                              <textarea
+                                rows={3}
+                                value={editBody}
+                                onChange={(e) => setEditBody(e.target.value)}
+                                className="w-full resize-y rounded-lg border border-zinc-200 bg-white px-3 py-2 text-sm text-zinc-800 shadow-sm outline-none focus:border-sky-400 focus:ring-1 focus:ring-sky-400 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-200"
+                              />
+                              {editError && (
+                                <p className="text-xs text-rose-600 dark:text-rose-400">
+                                  {editError}
+                                </p>
+                              )}
+                              <div className="flex justify-end gap-2">
+                                <button
+                                  type="button"
+                                  onClick={() => {
+                                    setEditingCommentId(null);
+                                    setEditBody("");
+                                  }}
+                                  className="rounded-md border border-zinc-300 px-3 py-1 text-xs font-semibold text-zinc-600 hover:bg-zinc-50 dark:border-zinc-600 dark:text-zinc-400"
+                                >
+                                  Cancel
+                                </button>
+                                <button
+                                  type="button"
+                                  disabled={savingEdit}
+                                  onClick={() => {
+                                    void handleSaveEdit(c.id);
+                                  }}
+                                  className="rounded-md bg-sky-600 px-3 py-1 text-xs font-semibold text-white hover:bg-sky-700 disabled:opacity-50"
+                                >
+                                  {savingEdit ? "Saving…" : "Save"}
+                                </button>
+                              </div>
+                            </div>
+                          ) : (
+                            <p className="whitespace-pre-wrap px-4 py-3 text-sm leading-relaxed text-zinc-700 dark:text-zinc-300">
+                              {renderWithLinks(c.body)}
+                            </p>
+                          )}
                         </div>
                       </li>
                     ))}
