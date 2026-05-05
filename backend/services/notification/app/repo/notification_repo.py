@@ -1,8 +1,10 @@
 """Persistence helpers for notification rows."""
 
+from collections.abc import Sequence
 from uuid import UUID
 
 from app.db.schemas.notification import Notification
+from sqlalchemy import select
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -46,3 +48,19 @@ async def insert_notification_idempotent(
     )
     result = await db.execute(stmt)
     return result.scalar_one_or_none()
+
+
+async def list_notifications_for_receiver(
+    db: AsyncSession,
+    receiver_id: UUID,
+    *,
+    limit: int,
+) -> Sequence[Notification]:
+    stmt = (
+        select(Notification)
+        .where(Notification.receiver_id == receiver_id)
+        .order_by(Notification.created_at.desc())
+        .limit(limit)
+    )
+    result = await db.execute(stmt)
+    return result.scalars().all()
