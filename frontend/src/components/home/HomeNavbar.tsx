@@ -1,6 +1,12 @@
-﻿import { useRef, useState } from "react";
+﻿import { useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useShallow } from "zustand/shallow";
+import {
+  fetchLatestNotifications,
+  formatNotificationEvent,
+  type NotificationItem,
+  notificationTitle,
+} from "../../api/notifications";
 import { useSearch } from "../../hooks/useSearch";
 import { getBrandWordmark } from "../../lib/env";
 import { useAuthStore } from "../../store/authStore";
@@ -15,19 +21,66 @@ export function HomeNavbar({ onProfileClick }: Readonly<HomeNavbarProps>) {
   const { user, logout } = useAuthStore(useShallow((s) => ({ user: s.user, logout: s.logout })));
 
   const [dropdownOpen, setDropdownOpen] = useState(false);
+  const [notifOpen, setNotifOpen] = useState(false);
+  const [notifLoading, setNotifLoading] = useState(false);
+  const [notifications, setNotifications] = useState<NotificationItem[]>([]);
+  const [notifError, setNotifError] = useState<string | null>(null);
   const { query, setQuery, results, loading, clear } = useSearch();
   const searchRef = useRef<HTMLDivElement>(null);
   const initials = user?.username ? user.username.slice(0, 2).toUpperCase() : "??";
 
+  useEffect(() => {
+    if (!notifOpen) {
+      return;
+    }
+    let cancelled = false;
+    setNotifLoading(true);
+    setNotifError(null);
+    void fetchLatestNotifications(40)
+      .then((list) => {
+        if (!cancelled) {
+          setNotifications(list);
+        }
+      })
+      .catch(() => {
+        if (!cancelled) {
+          setNotifError("Could not load notifications.");
+          setNotifications([]);
+        }
+      })
+      .finally(() => {
+        if (!cancelled) {
+          setNotifLoading(false);
+        }
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [notifOpen]);
+
   async function handleLogout() {
     setDropdownOpen(false);
+    setNotifOpen(false);
     await logout();
     navigate("/login", { replace: true });
   }
 
   function handleProfile() {
     setDropdownOpen(false);
+    setNotifOpen(false);
     onProfileClick();
+  }
+
+  function toggleNotifications() {
+    setDropdownOpen(false);
+    setNotifOpen((o) => !o);
+  }
+
+  function handleNotificationNavigate(n: NotificationItem) {
+    setNotifOpen(false);
+    if (n.project_id) {
+      navigate(`/projects/${encodeURIComponent(n.project_id)}`);
+    }
   }
 
   return (
@@ -126,11 +179,97 @@ export function HomeNavbar({ onProfileClick }: Readonly<HomeNavbarProps>) {
 
       {/* Right nav */}
       <nav className="flex items-center gap-2">
+        {/* Notifications */}
+        <div className="relative">
+          <button
+            type="button"
+            onClick={toggleNotifications}
+            className="flex h-8 w-8 items-center justify-center rounded-full border border-zinc-200 bg-white text-zinc-600 transition-colors hover:bg-zinc-50 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-300 dark:hover:bg-zinc-800"
+            title="Notifications"
+            aria-expanded={notifOpen}
+          >
+            <svg
+              className="h-4 w-4"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth={2}
+              viewBox="0 0 24 24"
+            >
+              <title>Notifications</title>
+              <path
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9"
+              />
+            </svg>
+          </button>
+
+          {notifOpen && (
+            <>
+              <button
+                type="button"
+                className="fixed inset-0 z-10 cursor-default border-0 bg-transparent p-0"
+                onClick={() => setNotifOpen(false)}
+                aria-label="Close notifications"
+              />
+              <div className="absolute right-0 z-20 mt-2 max-h-96 w-80 overflow-y-auto rounded-xl border border-zinc-200 bg-white shadow-lg dark:border-zinc-700 dark:bg-zinc-900">
+                <div className="border-b border-zinc-100 px-4 py-2.5 dark:border-zinc-800">
+                  <p className="text-xs font-semibold text-zinc-800 dark:text-zinc-100">
+                    Notifications
+                  </p>
+                </div>
+                {notifLoading && (
+                  <p className="px-4 py-6 text-center text-xs text-zinc-500 dark:text-zinc-400">
+                    Loading…
+                  </p>
+                )}
+                {!notifLoading && notifError && (
+                  <p className="px-4 py-6 text-center text-xs text-red-600 dark:text-red-400">
+                    {notifError}
+                  </p>
+                )}
+                {!notifLoading && !notifError && notifications.length === 0 && (
+                  <p className="px-4 py-6 text-center text-xs text-zinc-500 dark:text-zinc-400">
+                    No notifications yet.
+                  </p>
+                )}
+                {!notifLoading &&
+                  !notifError &&
+                  notifications.map((n) => (
+                    <button
+                      key={n.id}
+                      type="button"
+                      onClick={() => handleNotificationNavigate(n)}
+                      className="flex w-full flex-col gap-0.5 border-b border-zinc-50 px-4 py-3 text-left transition-colors last:border-b-0 hover:bg-zinc-50 dark:border-zinc-800 dark:hover:bg-zinc-800"
+                    >
+                      <span className="text-[10px] font-semibold uppercase tracking-wide text-zinc-400 dark:text-zinc-500">
+                        {formatNotificationEvent(n.event_type)}
+                      </span>
+                      <span className="line-clamp-2 text-sm font-medium text-zinc-800 dark:text-zinc-100">
+                        {notificationTitle(n)}
+                      </span>
+                      <span className="text-[11px] text-zinc-500 dark:text-zinc-400">
+                        {new Date(n.created_at).toLocaleString(undefined, {
+                          dateStyle: "medium",
+                          timeStyle: "short",
+                        })}
+                        {n.delivery_status ? ` · ${n.delivery_status}` : ""}
+                      </span>
+                    </button>
+                  ))}
+              </div>
+            </>
+          )}
+        </div>
+
         {/* Profile dropdown */}
         <div className="relative">
           <button
             type="button"
-            onClick={() => setDropdownOpen((o) => !o)}
+            onClick={() => {
+              setNotifOpen(false);
+              setDropdownOpen((o) => !o);
+            }}
             className="flex h-8 w-8 items-center justify-center rounded-full bg-sky-100 text-xs font-bold text-sky-700 transition-colors hover:bg-sky-200 dark:bg-sky-900/40 dark:text-sky-300 dark:hover:bg-sky-900/60"
             title={user?.username ?? "Profile"}
           >
