@@ -59,3 +59,54 @@ export async function postComment(
   );
   return data;
 }
+
+/** Shape returned by GET .../comment/{query} */
+export type MentionResult = {
+  username: string;
+  user_id: string;
+};
+
+/**
+ * Update the body of an existing comment.
+ */
+export async function patchComment(
+  projectId: string,
+  issueId: string,
+  commentId: string,
+  body: string,
+): Promise<IssueComment> {
+  const { data } = await projectApi.patch<IssueComment>(
+    `/projects/${encodeURIComponent(projectId)}/issues/${encodeURIComponent(issueId)}/comment`,
+    { body },
+    { params: { comment_id: commentId } },
+  );
+  return data;
+}
+
+/**
+ * Soft-delete a comment.
+ */
+export async function deleteComment(
+  projectId: string,
+  issueId: string,
+  commentId: string,
+): Promise<void> {
+  await projectApi.patch(
+    `/projects/${encodeURIComponent(projectId)}/issues/${encodeURIComponent(issueId)}/comment/del`,
+    { comment_id: commentId },
+  );
+}
+
+/**
+ * Search project members for mentions.
+ */
+export async function searchMentions(
+  projectId: string,
+  issueId: string,
+  query: string,
+): Promise<MentionResult[]> {
+  const { data } = await projectApi.get<MentionResult[]>(
+    `/projects/${encodeURIComponent(projectId)}/issues/${encodeURIComponent(issueId)}/comment/${encodeURIComponent(query)}`,
+  );
+  return data;
+}
