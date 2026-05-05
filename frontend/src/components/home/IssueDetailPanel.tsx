@@ -327,6 +327,86 @@ export function IssueDetailPanel({
     }
   }
 
+  // ─── @mention autocomplete ────────────────────────────────────────────────
+
+  function handleCommentChange(e: React.ChangeEvent<HTMLTextAreaElement>) {
+    const value = e.target.value;
+    setCommentBody(value);
+
+    const cursorPos = e.target.selectionStart ?? value.length;
+    const beforeCursor = value.slice(0, cursorPos);
+
+    const mentionMatch = beforeCursor.match(/@(\w+)$/);
+
+    if (mentionMatch) {
+      const query = mentionMatch[1];
+
+      if (mentionDebounceRef.current) clearTimeout(mentionDebounceRef.current);
+
+      mentionDebounceRef.current = setTimeout(async () => {
+        try {
+          const results = await searchMentions(projectId, issueId, query);
+          setMentionResults(results);
+          setShowMentionDropdown(results.length > 0);
+          setMentionIndex(0);
+        } catch {
+          setShowMentionDropdown(false);
+        }
+      }, 200);
+    } else {
+      if (mentionDebounceRef.current) clearTimeout(mentionDebounceRef.current);
+      setShowMentionDropdown(false);
+      setMentionResults([]);
+    }
+  }
+
+  function handleCommentKeyDown(e: React.KeyboardEvent<HTMLTextAreaElement>) {
+    if (!showMentionDropdown || mentionResults.length === 0) return;
+
+    if (e.key === "ArrowDown") {
+      e.preventDefault();
+      setMentionIndex((i) => Math.min(i + 1, mentionResults.length - 1));
+    } else if (e.key === "ArrowUp") {
+      e.preventDefault();
+      setMentionIndex((i) => Math.max(i - 1, 0));
+    } else if (e.key === "Enter" || e.key === "Tab") {
+      e.preventDefault();
+      insertMention(mentionResults[mentionIndex].username);
+    } else if (e.key === "Escape") {
+      setShowMentionDropdown(false);
+    }
+  }
+
+  function insertMention(username: string) {
+    const textarea = commentTextareaRef.current;
+    const cursorPos = textarea?.selectionStart ?? commentBody.length;
+
+    const beforeCursor = commentBody.slice(0, cursorPos);
+    const afterCursor = commentBody.slice(cursorPos);
+
+    const mentionMatch = beforeCursor.match(/@(\w+)$/);
+    if (!mentionMatch) return;
+
+    const replacement = `@${username} `;
+
+    const newBody =
+      beforeCursor.slice(0, beforeCursor.length - mentionMatch[0].length) +
+      replacement +
+      afterCursor;
+
+    setCommentBody(newBody);
+    setShowMentionDropdown(false);
+
+    setTimeout(() => {
+      if (textarea) {
+        const newCursor = beforeCursor.length - mentionMatch[0].length + replacement.length;
+
+        textarea.focus();
+        textarea.setSelectionRange(newCursor, newCursor);
+      }
+    }, 0);
+  }
+
   // ─── member options ───────────────────────────────────────────────────────
 
   const memberOptions: ProjectMember[] = (() => {
