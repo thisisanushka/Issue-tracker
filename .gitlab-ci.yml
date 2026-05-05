@@ -1,8 +1,25 @@
 stages:
-  - smoke
+  - quality
 
-smoke:
-  stage: smoke
-  image: alpine:latest
+default:
+  interruptible: False
+
+backend_ruff_quality:
+  stage: quality
+  image: python:3.12-slim
   script:
-    - echo "issue tracker"
+    - python --version
+    - pip install --no-cache-dir ruff
+    - ruff check backend
+    - ruff format --check backend
+
+frontend_biome_quality:
+  stage: quality
+  image: node:22-alpine
+  before_script:
+    - corepack enable
+    - cd frontend
+    - pnpm install --frozen-lockfile
+  script:
+    - pnpm lint
+    - pnpm exec biome format --check --files-ignore-unknown=true --no-errors-on-unmatched .
