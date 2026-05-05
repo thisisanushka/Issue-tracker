@@ -25,9 +25,15 @@ export function getApiBaseUrl(): string {
   return getUserApiBaseUrl();
 }
 
-/** Project service API root including version prefix, e.g. http://localhost:8004/api/v1 */
+/** Project service API root including version prefix, e.g. http://localhost:8002/api/v1 */
 export function getProjectApiBaseUrl(): string {
   return requiredEnv("VITE_PROJECT_API_URL");
+}
+
+/** Search service API root including version prefix, e.g. http://localhost:8004/api/v1 */
+export function getSearchApiBaseUrl(): string {
+  const v = import.meta.env.VITE_SEARCH_API_URL;
+  return typeof v === "string" && v.trim() !== "" ? v.trim() : "http://localhost:8004/api/v1";
 }
 
 export function getAppName(): string {

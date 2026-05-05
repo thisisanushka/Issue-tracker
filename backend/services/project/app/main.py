@@ -13,6 +13,7 @@ from app.core.config import settings
 from app.core.logger import logger
 from app.db.conn import Base, engine
 from app.exceptions.handlers import register_exception_handlers
+from app.service.kafka_producer import kafka_producer
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from sqlalchemy import text
@@ -54,7 +55,11 @@ async def lifespan(app: FastAPI):
     async with engine.begin() as conn:
         await _apply_schema_patches(conn)
         logger.info("Database tables created successfully")
+    await kafka_producer.start()
+    logger.info("Kafka producer started")
     yield
+    await kafka_producer.stop()
+    logger.info("Kafka producer stopped")
 
 
 app = FastAPI(

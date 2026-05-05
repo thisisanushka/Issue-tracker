@@ -1,14 +1,11 @@
 from pydantic import BaseModel
 
 
-class SearchRequest(BaseModel):
-    query: str
-
-
 class SearchResult(BaseModel):
     id: str
-    title: str
-    description: str
+    title: str | None = None
+    description: str | None = None
+    type: str | None = None
 
 
 class SearchResponse(BaseModel):
