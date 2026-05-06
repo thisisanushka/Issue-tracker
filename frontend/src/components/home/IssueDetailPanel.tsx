@@ -1,6 +1,15 @@
 import clsx from "clsx";
-import { type FormEvent, useEffect, useId, useState } from "react";
-import { getIssue, listIssues, patchIssue, postComment } from "../../api/issue";
+import { type FormEvent, useEffect, useId, useRef, useState } from "react";
+import type { MentionResult } from "../../api/issue";
+import {
+  deleteComment,
+  getIssue,
+  listIssues,
+  patchComment,
+  patchIssue,
+  postComment,
+  searchMentions,
+} from "../../api/issue";
 import { getProjectMembers } from "../../api/project";
 import { getApiErrorMessage } from "../../lib/api";
 import { datetimeLocalToDueISO, dueIsoToDatetimeLocalValue } from "../../lib/issueDueDate";
@@ -9,6 +18,7 @@ import { STATUS_CHIP } from "../../lib/issueStatusChips";
 import { useAuthStore } from "../../store/authStore";
 import type { IssueDetail, UpdateIssueRequest } from "../../types/issue";
 import type { ProjectMember } from "../../types/project";
+import { renderWithLinks } from "../../utils/linkify";
 
 // ─── helpers ────────────────────────────────────────────────────────────────
 
@@ -146,6 +156,27 @@ export function IssueDetailPanel({
   const parentId = useId();
   const dueId = useId();
   const descId = useId();
+  // ─── comment inline-edit state ────────────────────────────────────────────
+
+  /** ID of the comment currently open in the inline editor, or null. */
+  const [editingCommentId, setEditingCommentId] = useState<string | null>(null);
+  /** Draft text while a comment is being edited inline. */
+  const [editBody, setEditBody] = useState("");
+  const [savingEdit, setSavingEdit] = useState(false);
+  const [editError, setEditError] = useState<string | null>(null);
+  /** ID of the comment whose soft-delete is in flight, or null. */
+  const [deletingCommentId, setDeletingCommentId] = useState<string | null>(null);
+
+  // ─── @mention autocomplete state ─────────────────────────────────────────
+
+  const [mentionResults, setMentionResults] = useState<MentionResult[]>([]);
+  const [showMentionDropdown, setShowMentionDropdown] = useState(false);
+  /** Highlighted row index in the mention dropdown (for keyboard navigation). */
+  const [mentionIndex, setMentionIndex] = useState(0);
+
+  const commentTextareaRef = useRef<HTMLTextAreaElement>(null);
+  /** Debounce timer for the mention search network call. */
+  const mentionDebounceRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   // ─── load issue ───────────────────────────────────────────────────────────
 
@@ -246,6 +277,134 @@ export function IssueDetailPanel({
     } finally {
       setSubmittingComment(false);
     }
+  }
+
+  // ─── comment edit ─────────────────────────────────────────────────────────
+
+  /**
+   * Opens the inline editor for a comment.
+   */
+  function startEditComment(commentId: string, currentBody: string) {
+    setEditingCommentId(commentId);
+    setEditBody(currentBody);
+    setEditError(null);
+  }
+
+  /**
+   * Saves edited comment.
+   */
+  async function handleSaveEdit(commentId: string) {
+    const trimmed = editBody.trim();
+    if (!trimmed) return;
+
+    setSavingEdit(true);
+    setEditError(null);
+
+    try {
+      await patchComment(projectId, issueId, commentId, trimmed);
+      setEditingCommentId(null);
+      setEditBody("");
+      await refresh();
+    } catch (e) {
+      setEditError(getApiErrorMessage(e));
+    } finally {
+      setSavingEdit(false);
+    }
+  }
+
+  // ─── comment delete ───────────────────────────────────────────────────────
+
+  /**
+   * Soft deletes a comment.
+   */
+  async function handleDeleteComment(commentId: string) {
+    setDeletingCommentId(commentId);
+    try {
+      await deleteComment(projectId, issueId, commentId);
+      await refresh();
+    } finally {
+      setDeletingCommentId(null);
+    }
+  }
+
+  // ─── @mention autocomplete ────────────────────────────────────────────────
+
+  function handleCommentChange(e: React.ChangeEvent<HTMLTextAreaElement>) {
+    const value = e.target.value;
+    setCommentBody(value);
+
+    const cursorPos = e.target.selectionStart ?? value.length;
+    const beforeCursor = value.slice(0, cursorPos);
+
+    const mentionMatch = beforeCursor.match(/@(\w+)$/);
+
+    if (mentionMatch) {
+      const query = mentionMatch[1];
+
+      if (mentionDebounceRef.current) clearTimeout(mentionDebounceRef.current);
+
+      mentionDebounceRef.current = setTimeout(async () => {
+        try {
+          const results = await searchMentions(projectId, issueId, query);
+          setMentionResults(results);
+          setShowMentionDropdown(results.length > 0);
+          setMentionIndex(0);
+        } catch {
+          setShowMentionDropdown(false);
+        }
+      }, 200);
+    } else {
+      if (mentionDebounceRef.current) clearTimeout(mentionDebounceRef.current);
+      setShowMentionDropdown(false);
+      setMentionResults([]);
+    }
+  }
+
+  function handleCommentKeyDown(e: React.KeyboardEvent<HTMLTextAreaElement>) {
+    if (!showMentionDropdown || mentionResults.length === 0) return;
+
+    if (e.key === "ArrowDown") {
+      e.preventDefault();
+      setMentionIndex((i) => Math.min(i + 1, mentionResults.length - 1));
+    } else if (e.key === "ArrowUp") {
+      e.preventDefault();
+      setMentionIndex((i) => Math.max(i - 1, 0));
+    } else if (e.key === "Enter" || e.key === "Tab") {
+      e.preventDefault();
+      insertMention(mentionResults[mentionIndex].username);
+    } else if (e.key === "Escape") {
+      setShowMentionDropdown(false);
+    }
+  }
+
+  function insertMention(username: string) {
+    const textarea = commentTextareaRef.current;
+    const cursorPos = textarea?.selectionStart ?? commentBody.length;
+
+    const beforeCursor = commentBody.slice(0, cursorPos);
+    const afterCursor = commentBody.slice(cursorPos);
+
+    const mentionMatch = beforeCursor.match(/@(\w+)$/);
+    if (!mentionMatch) return;
+
+    const replacement = `@${username} `;
+
+    const newBody =
+      beforeCursor.slice(0, beforeCursor.length - mentionMatch[0].length) +
+      replacement +
+      afterCursor;
+
+    setCommentBody(newBody);
+    setShowMentionDropdown(false);
+
+    setTimeout(() => {
+      if (textarea) {
+        const newCursor = beforeCursor.length - mentionMatch[0].length + replacement.length;
+
+        textarea.focus();
+        textarea.setSelectionRange(newCursor, newCursor);
+      }
+    }, 0);
   }
 
   // ─── member options ───────────────────────────────────────────────────────
@@ -596,14 +755,39 @@ export function IssueDetailPanel({
                     <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-sky-600 text-[11px] font-bold text-white shadow-sm">
                       {user.username.slice(0, 2).toUpperCase()}
                     </div>
-                    <div className="flex flex-1 flex-col gap-2">
+                    <div className="relative flex flex-1 flex-col gap-2">
                       <textarea
+                        ref={commentTextareaRef}
                         rows={3}
                         value={commentBody}
-                        onChange={(e) => setCommentBody(e.target.value)}
+                        onChange={handleCommentChange}
+                        onKeyDown={handleCommentKeyDown}
                         placeholder="Add a comment…"
                         className="w-full resize-none rounded-xl border border-zinc-200 bg-white px-4 py-3 text-sm text-zinc-800 shadow-sm outline-none transition-all placeholder:text-zinc-400 focus:border-sky-400 focus:ring-2 focus:ring-sky-400/20 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-200 dark:placeholder-zinc-600 dark:focus:border-sky-500"
                       />
+                      {showMentionDropdown && mentionResults.length > 0 && (
+                        <ul className="absolute z-10 mt-1 max-h-40 w-56 overflow-y-auto rounded-lg border border-zinc-200 bg-white shadow-lg dark:border-zinc-700 dark:bg-zinc-900">
+                          {mentionResults.map((r, i) => (
+                            <li key={r.user_id}>
+                              <button
+                                type="button"
+                                onMouseDown={(e) => {
+                                  e.preventDefault();
+                                  insertMention(r.username);
+                                }}
+                                className={clsx(
+                                  "w-full px-3 py-2 text-left text-sm",
+                                  i === mentionIndex
+                                    ? "bg-sky-50 text-sky-700 dark:bg-sky-900/30 dark:text-sky-300"
+                                    : "text-zinc-700 hover:bg-zinc-50 dark:text-zinc-300 dark:hover:bg-zinc-800",
+                                )}
+                              >
+                                @{r.username}
+                              </button>
+                            </li>
+                          ))}
+                        </ul>
+                      )}
                       {commentError && (
                         <p className="text-xs text-rose-600 dark:text-rose-400">{commentError}</p>
                       )}
@@ -643,10 +827,69 @@ export function IssueDetailPanel({
                             <span className="text-[11px] text-zinc-400 dark:text-zinc-500">
                               {timeAgo(c.created_at)}
                             </span>
+                            {user && c.author_id === user.id && editingCommentId !== c.id && (
+                              <div className="ml-auto flex gap-1">
+                                <button
+                                  type="button"
+                                  onClick={() => startEditComment(c.id, c.body)}
+                                  className="rounded px-1.5 py-0.5 text-[11px] text-zinc-400 hover:bg-zinc-100 hover:text-zinc-700 dark:hover:bg-zinc-700 dark:hover:text-zinc-200"
+                                >
+                                  Edit
+                                </button>
+                                <button
+                                  type="button"
+                                  disabled={deletingCommentId === c.id}
+                                  onClick={() => {
+                                    void handleDeleteComment(c.id);
+                                  }}
+                                  className="rounded px-1.5 py-0.5 text-[11px] text-zinc-400 hover:bg-rose-50 hover:text-rose-600 dark:hover:bg-rose-950/30 dark:hover:text-rose-400 disabled:opacity-50"
+                                >
+                                  {deletingCommentId === c.id ? "Deleting…" : "Delete"}
+                                </button>
+                              </div>
+                            )}
                           </div>
-                          <p className="whitespace-pre-wrap px-4 py-3 text-sm leading-relaxed text-zinc-700 dark:text-zinc-300">
-                            {c.body}
-                          </p>
+                          {editingCommentId === c.id ? (
+                            <div className="space-y-2 px-4 py-3">
+                              <textarea
+                                rows={3}
+                                value={editBody}
+                                onChange={(e) => setEditBody(e.target.value)}
+                                className="w-full resize-y rounded-lg border border-zinc-200 bg-white px-3 py-2 text-sm text-zinc-800 shadow-sm outline-none focus:border-sky-400 focus:ring-1 focus:ring-sky-400 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-200"
+                              />
+                              {editError && (
+                                <p className="text-xs text-rose-600 dark:text-rose-400">
+                                  {editError}
+                                </p>
+                              )}
+                              <div className="flex justify-end gap-2">
+                                <button
+                                  type="button"
+                                  onClick={() => {
+                                    setEditingCommentId(null);
+                                    setEditBody("");
+                                  }}
+                                  className="rounded-md border border-zinc-300 px-3 py-1 text-xs font-semibold text-zinc-600 hover:bg-zinc-50 dark:border-zinc-600 dark:text-zinc-400"
+                                >
+                                  Cancel
+                                </button>
+                                <button
+                                  type="button"
+                                  disabled={savingEdit}
+                                  onClick={() => {
+                                    void handleSaveEdit(c.id);
+                                  }}
+                                  className="rounded-md bg-sky-600 px-3 py-1 text-xs font-semibold text-white hover:bg-sky-700 disabled:opacity-50"
+                                >
+                                  {savingEdit ? "Saving…" : "Save"}
+                                </button>
+                              </div>
+                            </div>
+                          ) : (
+                            <p className="whitespace-pre-wrap px-4 py-3 text-sm leading-relaxed text-zinc-700 dark:text-zinc-300">
+                              {renderWithLinks(c.body)}
+                            </p>
+                          )}
                         </div>
                       </li>
                     ))}
