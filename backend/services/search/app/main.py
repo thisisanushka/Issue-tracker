@@ -5,6 +5,7 @@ from app.api.v1 import router as v1_router
 from app.core.config import settings
 from app.core.logger import logger
 from app.service.kafka_consumer import kafka_search_consumer
+from app.service.search import configure_index
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
@@ -17,6 +18,7 @@ def _on_consume_task_done(task: asyncio.Task) -> None:
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     await kafka_search_consumer.start()
+    await configure_index()
     consume_task = asyncio.create_task(kafka_search_consumer.consume())
     consume_task.add_done_callback(_on_consume_task_done)
     logger.info("Kafka consumer started")
