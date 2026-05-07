@@ -174,7 +174,27 @@ services:
       kafka:
         condition: service_healthy
 
+  caddy:
+    image: caddy:latest
+    container_name: caddy
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - ../frontend/dist:/app/frontend/dist:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    depends_on:
+      - user_service
+      - project_service
+      - notification_service
+      - search_service
+    restart: unless-stopped
+
 volumes:
   postgres_vol:
   meili_data:
   kafka_data:
+  caddy_data:
+  caddy_config:
