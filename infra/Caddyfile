@@ -3,6 +3,11 @@
 }
 
 :80 {
+  log {
+    output stdout
+    format json
+  }
+
   route {
     # API routing to backend services (strip service prefix)
     handle_path /user/* {
@@ -26,12 +31,6 @@
       root * /app/frontend/dist
       try_files {path} /index.html
       file_server
-    }
-
-    # Logging
-    log {
-      output stdout
-      format json
     }
   }
 }
