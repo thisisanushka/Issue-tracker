@@ -33,6 +33,17 @@ async def get_membership(
     return result.scalar_one_or_none()
 
 
+async def get_member_email(
+    db: AsyncSession, project_id: str, user_id: UUID
+) -> str | None:
+    """Return trimmed user_email for a project member, or None if missing or blank."""
+    row = await get_membership(db, project_id, user_id)
+    if row is None or not row.user_email:
+        return None
+    email = str(row.user_email).strip()
+    return email or None
+
+
 async def create_project_in_db(db: AsyncSession, project: Project) -> Project:
     db.add(project)
     return project

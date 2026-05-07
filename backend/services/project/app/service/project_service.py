@@ -27,6 +27,7 @@ from app.repo.project_repo import (
     list_project_members,
 )
 from app.service.kafka_producer import kafka_producer, messaging_factory
+from app.service.notification_events import publish_notification
 from sqlalchemy.ext.asyncio import AsyncSession
 
 
@@ -80,7 +81,7 @@ async def create_project_service(
         )
         await kafka_producer.send(settings.KAFKA_TOPIC_SEARCH, event)
     except Exception as exc:
-        logger.error("Failed to publish project.created event: %s", exc)
+        logger.error("Failed to publish project.index event: %s", exc)
 
     return ProjectDetailResponse.model_validate(project, from_attributes=True)
 
@@ -151,6 +152,32 @@ async def add_member_to_project(
     await add_member(db, member)
     await db.commit()
     await db.refresh(member)
+
+    added_email = (member.user_email or "").strip()
+    await publish_notification(
+        settings.KAFKA_EVENT_NOTIFICATION_MEMBER_ADDED,
+        {
+            "actor": {
+                "user_id": str(current_user["sub"]),
+                "username": current_user.get("username", ""),
+                "email": current_user.get("email", ""),
+            },
+            "member": {
+                "user_id": str(member.user_id),
+                "username": member.username,
+            },
+            "recipient": {
+                "user_id": str(member.user_id),
+                "username": member.username,
+                "email": added_email,
+            },
+            "project": {
+                "project_id": project_id,
+                "title": project.title or "",
+            },
+            "role": member.role.value,
+        },
+    )
 
     return ProjectMemberResponse(
         user_id=member.user_id,

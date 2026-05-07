@@ -8,7 +8,7 @@ from uuid import UUID
 from app.db.schemas.comment import Comment
 from app.db.schemas.issue import Issue
 from app.db.schemas.project import Project, ProjectMember
-from sqlalchemy import and_, select
+from sqlalchemy import and_, func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 
@@ -120,5 +120,25 @@ async def search_users_for_mentions(
             )
         )
         .limit(limit)
+    )
+    return list(result.scalars().all())
+
+
+async def get_project_members_by_usernames(
+    db: AsyncSession,
+    project_id: str,
+    usernames: list[str],
+) -> list[ProjectMember]:
+    """Resolve @mention handles to project members (case-insensitive username match)."""
+    if not usernames:
+        return []
+    lowered = [u.lower() for u in usernames]
+    result = await db.execute(
+        select(ProjectMember).where(
+            and_(
+                ProjectMember.project_id == project_id,
+                func.lower(ProjectMember.username).in_(lowered),
+            )
+        )
     )
     return list(result.scalars().all())

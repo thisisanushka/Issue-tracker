@@ -49,4 +49,4 @@ app.include_router(v1_router)
 
 @app.get("/health", tags=["Health Check"])
 def health_check():
-    return {"code": 200, "status": "ok", "message": "Notification service started"}
+    return {"code": 200, "status": "ok", "message": "Search service started"}

@@ -12,6 +12,7 @@ GET    /{project_id}/issues/{issue_id}             → get issue details with al
 
 from typing import Annotated
 
+from app.core.dependencies import get_current_user_dep
 from app.db.conn import get_db
 from app.models.issue import (
     CreateIssueRequest,
@@ -61,10 +62,13 @@ async def list_issues(
 async def create_issue_endpoint(
     project_id: ProjectIdParam,
     body: CreateIssueRequest,
+    current_user: Annotated[dict, Depends(get_current_user_dep)],
     db: Annotated[AsyncSession, Depends(get_db)],
 ):
     """Create a new issue in the given project."""
-    return await create_new_issue(db, project_id=project_id, body=body)
+    return await create_new_issue(
+        db, project_id=project_id, body=body, current_user=current_user
+    )
 
 
 @router.get(
@@ -94,6 +98,7 @@ async def patch_issue_endpoint(
     project_id: ProjectIdParam,
     issue_id: IssueIdParam,
     body: UpdateIssueRequest,
+    current_user: Annotated[dict, Depends(get_current_user_dep)],
     db: Annotated[AsyncSession, Depends(get_db)],
 ):
     """Partially update issue fields."""
@@ -102,4 +107,5 @@ async def patch_issue_endpoint(
         project_id=project_id,
         issue_id=issue_id,
         body=body,
+        current_user=current_user,
     )
