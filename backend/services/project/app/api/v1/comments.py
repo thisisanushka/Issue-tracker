@@ -89,6 +89,7 @@ async def create_comment_endpoint(
         author_id=author_id,
         author_name=author_name,
         body=body,
+        current_user=current_user,
     )
 
 

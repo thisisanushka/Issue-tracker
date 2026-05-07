@@ -4,8 +4,23 @@ from app.core.config import settings
 from app.core.logger import logger
 from fastapi import HTTPException
 from meilisearch_python_sdk import AsyncClient
+from meilisearch_python_sdk.models.settings import MinWordSizeForTypos, TypoTolerance
 
 SEARCH_INDEX = "search"
+
+
+async def configure_index() -> None:
+    """Apply fuzzy/typo-tolerance settings to the Meilisearch index."""
+    async with AsyncClient(settings.MEILI_HOST, settings.MEILI_MASTER_KEY) as client:
+        index = await client.get_or_create_index(SEARCH_INDEX, primary_key="id")
+        await index.update_searchable_attributes(["title", "description"])
+        await index.update_typo_tolerance(
+            TypoTolerance(
+                enabled=True,
+                min_word_size_for_typos=MinWordSizeForTypos(one_typo=3, two_typos=6),
+            )
+        )
+        logger.info("Search index configured with fuzzy/typo-tolerance settings")
 
 
 async def index_document(document: dict) -> None:

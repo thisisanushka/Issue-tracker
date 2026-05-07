@@ -2,8 +2,10 @@
 Comment application services: create, read, update, delete, and mention search.
 """
 
+from typing import Any
 from uuid import UUID
 
+from app.core.config import settings
 from app.core.logger import logger
 from app.exceptions.comment import (
     CommentAlreadyDeleted,
@@ -23,15 +25,26 @@ from app.repo.comment_repo import (
     get_comment_by_id,
     get_issue_by_id,
     get_project_by_id,
+    get_project_members_by_usernames,
     search_users_for_mentions,
     soft_delete_comment,
     update_comment,
 )
+from app.service.mention_parse import extract_mention_handles
+from app.service.notification_events import publish_notification
 from sqlalchemy.ext.asyncio import AsyncSession
 
 # Business-rule constants — single source of truth, not scattered in repo layer
 _DELETED_COMMENT_BODY = "This comment was deleted"
 _MENTION_SEARCH_LIMIT = 10
+
+
+def _actor_from_user(current_user: dict[str, Any]) -> dict[str, str]:
+    return {
+        "user_id": str(current_user["sub"]),
+        "username": current_user.get("username", ""),
+        "email": current_user.get("email", ""),
+    }
 
 
 async def create_new_comment(
@@ -41,6 +54,7 @@ async def create_new_comment(
     author_id: UUID,
     author_name: str | None,
     body: CreateCommentRequest,
+    current_user: dict[str, Any],
 ) -> CommentResponse:
     """
     Create a new comment on an issue.
@@ -83,6 +97,39 @@ async def create_new_comment(
         issue_id,
         project_id,
     )
+
+    handles = extract_mention_handles(body.body)
+    members = await get_project_members_by_usernames(db, project_id, handles)
+    actor = _actor_from_user(current_user)
+    project_payload = {"project_id": project_id, "title": project.title or ""}
+    issue_payload = {"issue_id": issue.issue_id, "title": issue.title or ""}
+    snippet = (body.body[:200] + "...") if len(body.body) > 200 else body.body
+
+    for m in members:
+        if m.user_id == author_id:
+            continue
+        mention_email = (m.user_email or "").strip()
+        await publish_notification(
+            settings.KAFKA_EVENT_NOTIFICATION_COMMENT_MENTION,
+            {
+                "actor": actor,
+                "project": project_payload,
+                "issue": issue_payload,
+                "comment": {
+                    "comment_id": str(comment.id),
+                    "body_snippet": snippet,
+                },
+                "mentioned_user": {
+                    "user_id": str(m.user_id),
+                    "username": m.username,
+                },
+                "recipient": {
+                    "user_id": str(m.user_id),
+                    "username": m.username,
+                    "email": mention_email,
+                },
+            },
+        )
 
     return CommentResponse.model_validate(comment)
 

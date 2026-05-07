@@ -36,6 +36,12 @@ export function getSearchApiBaseUrl(): string {
   return typeof v === "string" && v.trim() !== "" ? v.trim() : "http://localhost:8004/api/v1";
 }
 
+/** Notification service API root including version prefix, e.g. http://localhost:8001/api/v1 */
+export function getNotificationApiBaseUrl(): string {
+  const v = import.meta.env.VITE_NOTIFICATION_API_URL;
+  return typeof v === "string" && v.trim() !== "" ? v.trim() : "http://localhost:8001/api/v1";
+}
+
 export function getAppName(): string {
   return requiredEnv("VITE_APP_NAME");
 }
