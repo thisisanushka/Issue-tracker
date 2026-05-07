@@ -5,16 +5,27 @@
 :80 {
   # Frontend static files
   root * /app/frontend/dist
-  file_server
+  
+  # API routing to backend services (strip service prefix)
+  handle_path /user/* {
+    reverse_proxy user_service:8003
+  }
 
-  # API routing to backend services
-  reverse_proxy /user/* user_service:8003
-  reverse_proxy /project/* project_service:8002
-  reverse_proxy /notification/* notification_service:8001
-  reverse_proxy /search/* search_service:8004
+  handle_path /project/* {
+    reverse_proxy project_service:8002
+  }
+
+  handle_path /notification/* {
+    reverse_proxy notification_service:8001
+  }
+
+  handle_path /search/* {
+    reverse_proxy search_service:8004
+  }
 
   # SPA routing: fallback all unmatched routes to index.html
   try_files {path} /index.html
+  file_server
 
   # Logging
   log {
