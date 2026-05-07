@@ -21,7 +21,8 @@ export function getUserApiBaseUrl(): string {
   if (fromUser !== "") {
     return fromUser;
   }
-  return requiredEnv("VITE_API_BASE_URL", import.meta.env.VITE_API_BASE_URL);
+  const fromBase = requiredEnv("VITE_API_BASE_URL", import.meta.env.VITE_API_BASE_URL);
+  return fromBase !== "" ? fromBase : "/user/api/v1";
 }
 
 /** @deprecated Use getUserApiBaseUrl — kept for callers that still import this name. */
@@ -31,7 +32,8 @@ export function getApiBaseUrl(): string {
 
 /** Project service API root including version prefix, e.g. http://localhost:8002/api/v1 */
 export function getProjectApiBaseUrl(): string {
-  return requiredEnv("VITE_PROJECT_API_URL", import.meta.env.VITE_PROJECT_API_URL);
+  const v = requiredEnv("VITE_PROJECT_API_URL", import.meta.env.VITE_PROJECT_API_URL);
+  return v !== "" ? v : "/project/api/v1";
 }
 
 /** Search service API root including version prefix, e.g. http://localhost:8004/api/v1 */
@@ -47,7 +49,8 @@ export function getNotificationApiBaseUrl(): string {
 }
 
 export function getAppName(): string {
-  return requiredEnv("VITE_APP_NAME", import.meta.env.VITE_APP_NAME);
+  const v = requiredEnv("VITE_APP_NAME", import.meta.env.VITE_APP_NAME);
+  return v !== "" ? v : "Project3";
 }
 
 /** Lowercase wordmark for header/auth (e.g. `Reporter` → `reporter`). */
@@ -56,7 +59,8 @@ export function getBrandWordmark(): string {
 }
 
 export function getGoogleLoginUrl(): string {
-  return requiredEnv("VITE_GOOGLE_LOGIN_URL", import.meta.env.VITE_GOOGLE_LOGIN_URL);
+  const v = requiredEnv("VITE_GOOGLE_LOGIN_URL", import.meta.env.VITE_GOOGLE_LOGIN_URL);
+  return v !== "" ? v : "/user/api/v1/auth/google/login";
 }
 
 export function getFrontendSuccessRedirectPath(): string {
