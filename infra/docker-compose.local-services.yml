@@ -1,0 +1,163 @@
+services:
+  postgres_db:
+    image: postgres:16-alpine
+    container_name: postgres_db
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+      POSTGRES_DB: postgres
+    ports:
+      - "54320:5432"
+    volumes:
+      - postgres_vol:/var/lib/postgresql/data
+      - ./init/init.sql:/docker-entrypoint-initdb.d/init.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d postgres"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  search_engine:
+    image: getmeili/meilisearch:v1.13
+    env_file:
+      - ./.env
+    ports:
+      - "${MEILI_PORT}:${MEILI_PORT}"
+    environment:
+      - MEILI_MASTER_KEY=${MEILI_MASTER_KEY}
+      - MEILI_ENV=development
+      - MEILI_MAX_INDEXING_MEMORY=256Mb
+    volumes:
+      - meili_data:/data.ms
+
+  redis_store:
+    image: redis:latest
+    ports:
+      - "6379:6379"
+
+  kafka:
+    image: apache/kafka:latest
+    ports:
+      - "9092:9092"
+      - "9094:9094"
+    environment:
+      KAFKA_NODE_ID: 1
+      KAFKA_PROCESS_ROLES: broker,controller
+      KAFKA_CONTROLLER_QUORUM_VOTERS: 1@kafka:9093
+      KAFKA_CONTROLLER_LISTENER_NAMES: CONTROLLER
+      KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: CONTROLLER:PLAINTEXT,PLAINTEXT:PLAINTEXT,EXTERNAL:PLAINTEXT
+      KAFKA_LISTENERS: PLAINTEXT://0.0.0.0:9092,CONTROLLER://0.0.0.0:9093,EXTERNAL://0.0.0.0:9094
+      KAFKA_ADVERTISED_LISTENERS: PLAINTEXT://kafka:9092,EXTERNAL://localhost:9094
+      KAFKA_INTER_BROKER_LISTENER_NAME: PLAINTEXT
+      KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 1
+      KAFKA_TRANSACTION_STATE_LOG_REPLICATION_FACTOR: 1
+      KAFKA_TRANSACTION_STATE_LOG_MIN_ISR: 1
+      CLUSTER_ID: ${KAFKA_KRAFT_CLUSTER_ID}
+      KAFKA_TOPIC_NOTIFICATIONS: ${KAFKA_TOPIC_NOTIFICATIONS}
+      KAFKA_TOPIC_SEARCH: ${KAFKA_TOPIC_SEARCH}
+      KAFKA_HEAP_OPTS: "-Xms128m -Xmx256m"
+    command:
+      - /bin/bash
+      - -ec
+      - |
+        /etc/kafka/docker/run &
+        kafka_pid=$$!
+        /init/init-topics.sh
+        wait "$$kafka_pid"
+    volumes:
+      - kafka_data:/var/lib/kafka/data
+      - ./init/init-topics.sh:/init/init-topics.sh:ro
+    healthcheck:
+      test: ["CMD-SHELL", "bash -ec ': > /dev/tcp/localhost/9092'"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  user_service:
+    build:
+      context: ../backend/services/user
+      dockerfile: Dockerfile
+    container_name: user_service
+    environment:
+      DB_HOST: postgres_db
+      DB_PORT: 5432
+      DB_NAME: user_db
+      DB_USERNAME: postgres
+      DB_PASSWORD: postgres
+      REDIS_HOST: redis_store
+      REDIS_PORT: 6379
+      CORS_ORIGINS: http://localhost:5173
+      FRONTEND_SUCCESS_REDIRECT_URL: http://localhost:5173/auth/success
+      FRONTEND_ERROR_REDIRECT_URL: http://localhost:5173/auth/error
+    ports:
+      - "8003:8003"
+    depends_on:
+      postgres_db:
+        condition: service_healthy
+      redis_store:
+        condition: service_started
+
+  project_service:
+    build:
+      context: ../backend/services/project
+      dockerfile: Dockerfile
+    container_name: project_service
+    environment:
+      DB_HOST: postgres_db
+      DB_PORT: 5432
+      DB_NAME: project_db
+      DB_USERNAME: postgres
+      DB_PASSWORD: postgres
+      USER_SERVICE_JWKS_URL: http://user_service:8003/.well-known/jwks.json
+      KAFKA_BROKER: kafka:9092
+    ports:
+      - "8002:8002"
+    restart: unless-stopped
+    depends_on:
+      postgres_db:
+        condition: service_healthy
+      kafka:
+        condition: service_healthy
+      user_service:
+        condition: service_started
+
+  search_service:
+    build:
+      context: ../backend/services/search
+      dockerfile: Dockerfile
+    container_name: search_service
+    environment:
+      MEILI_HOST: http://search_engine:7700
+      MEILI_MASTER_KEY: ${MEILI_MASTER_KEY}
+      KAFKA_BROKER: kafka:9092
+      KAFKA_TOPIC_SEARCH: ${KAFKA_TOPIC_SEARCH}
+    ports:
+      - "8004:8004"
+    restart: unless-stopped
+    depends_on:
+      search_engine:
+        condition: service_started
+      kafka:
+        condition: service_healthy
+
+  notification_service:
+    build:
+      context: ../backend/services/notification
+      dockerfile: Dockerfile
+    container_name: notification_service
+    environment:
+      DB_HOST: postgres_db
+      DB_PORT: 5432
+      DB_NAME: notification_db
+      DB_USERNAME: postgres
+      DB_PASSWORD: postgres
+    ports:
+      - "8001:8001"
+    depends_on:
+      postgres_db:
+        condition: service_healthy
+
+volumes:
+  postgres_vol:
+  meili_data:
+  kafka_data:
