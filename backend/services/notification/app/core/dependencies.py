@@ -33,10 +33,14 @@ def _extract_access_token(request: Request) -> str | None:
 
 @lru_cache(maxsize=1)
 def _jwks_client() -> PyJWKClient:
+    """Create a cached JWKS client for user-service token verification."""
+
     return PyJWKClient(settings.USER_SERVICE_JWKS_URL)
 
 
 def _decode_access_token(token: str) -> dict[str, Any]:
+    """Decode and validate an access token against the user-service JWKS."""
+
     try:
         signing_key = _jwks_client().get_signing_key_from_jwt(token).key
         payload = jwt.decode(
@@ -67,8 +71,11 @@ def _decode_access_token(token: str) -> dict[str, Any]:
 
 
 async def get_current_user_dep(request: Request) -> dict[str, Any]:
-    """Return authenticated user claims from JWT (JWKS)."""
+    """Return authenticated user claims by verifying JWT against JWKS.
 
+    Expected shape:
+    `{"sub": "<uuid>", "username": "<name>", "email": "<email>"}`
+    """
     user = getattr(request.state, "user", None)
     if user is not None:
         return _validate_claim_shape(user)

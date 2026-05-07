@@ -39,7 +39,10 @@ async def handle_event(event: dict) -> None:
     event_name = event.get("event")
     payload = event.get("payload", {})
 
-    if event_name == settings.KAFKA_EVENT_SEARCH_PROJECT_CREATED:
+    project_events = {settings.KAFKA_EVENT_SEARCH_PROJECT_CREATED, "project.index"}
+    issue_events = {settings.KAFKA_EVENT_SEARCH_ISSUE_CREATED, "issue.index"}
+
+    if event_name in project_events:
         document = {
             "id": payload["project_id"],
             "title": payload.get("title", ""),
@@ -49,7 +52,7 @@ async def handle_event(event: dict) -> None:
         await index_document(document)
         logger.info("Indexed project document: id={}", document["id"])
 
-    elif event_name == settings.KAFKA_EVENT_SEARCH_ISSUE_CREATED:
+    elif event_name in issue_events:
         document = {
             "id": payload["issue_id"],
             "title": payload.get("title", ""),
