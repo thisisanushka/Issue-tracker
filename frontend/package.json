@@ -16,6 +16,7 @@
     "clsx": "^2.1.1",
     "react": "^19.2.5",
     "react-dom": "^19.2.5",
+    "react-resizable-panels": "^4.11.0",
     "react-router-dom": "^7.14.2",
     "zustand": "^5.0.12"
   },
