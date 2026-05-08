@@ -2,7 +2,7 @@
   admin off
 }
 
-issue-tracker.app{
+issue-tracker.app {
   log {
     output stdout
     format json
