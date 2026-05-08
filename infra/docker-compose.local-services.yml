@@ -187,9 +187,6 @@ services:
       - caddy_config:/config
     depends_on:
       - user_service
-      - project_service
-      - notification_service
-      - search_service
     restart: unless-stopped
 
 volumes:
