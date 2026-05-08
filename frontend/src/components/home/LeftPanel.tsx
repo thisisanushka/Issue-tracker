@@ -77,7 +77,7 @@ export function LeftPanel({
   }
 
   return (
-    <aside className="flex w-60 shrink-0 flex-col border-r border-zinc-200 bg-zinc-50 dark:border-zinc-800 dark:bg-zinc-900">
+    <aside className="flex h-full w-full flex-col bg-zinc-50 dark:bg-zinc-900 overflow-hidden">
       {/* Projects header */}
       <div className="flex items-center justify-between px-4 py-3 text-xs font-semibold uppercase tracking-wider text-zinc-500 dark:text-zinc-400">
         <span>Projects</span>

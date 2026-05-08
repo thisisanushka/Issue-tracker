@@ -167,6 +167,8 @@ export function IssueDetailPanel({
   /** ID of the comment whose soft-delete is in flight, or null. */
   const [deletingCommentId, setDeletingCommentId] = useState<string | null>(null);
 
+  const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
+
   // ─── @mention autocomplete state ─────────────────────────────────────────
 
   const [mentionResults, setMentionResults] = useState<MentionResult[]>([]);
@@ -899,63 +901,94 @@ export function IssueDetailPanel({
             </div>
 
             {/* ── Sidebar ───────────────────────────────────────────── */}
-            <aside className="hidden w-56 shrink-0 overflow-y-auto border-l border-zinc-100 px-4 py-5 lg:block dark:border-zinc-800">
-              <div className="space-y-5">
-                <SideField label="Status">
-                  <span
-                    className={clsx(
-                      "inline-flex items-center rounded-full px-2 py-0.5 text-[11px] font-semibold",
-                      STATUS_CHIP[issue.status] ?? "bg-zinc-100 text-zinc-600",
-                    )}
+            <div className="flex shrink-0">
+              {/* Collapse toggle tab */}
+              <div className="flex flex-col items-center justify-center">
+                <button
+                  type="button"
+                  onClick={() => setSidebarCollapsed((c) => !c)}
+                  title={sidebarCollapsed ? "Show details" : "Hide details"}
+                  className="flex h-7 w-4 items-center justify-center rounded-l-md border border-r-0 border-zinc-200 bg-zinc-50 text-zinc-400 shadow-sm transition-colors hover:bg-zinc-100 hover:text-zinc-700 dark:border-zinc-700 dark:bg-zinc-900 dark:hover:bg-zinc-800 dark:hover:text-zinc-200"
+                >
+                  <svg
+                    className="h-3 w-3"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth={2.5}
+                    viewBox="0 0 24 24"
                   >
-                    {issue.status.replaceAll("_", " ")}
-                  </span>
-                </SideField>
-
-                <SideField label="Priority">
-                  <span className={PRIORITY_COLOR[issue.priority] ?? "text-zinc-600"}>
-                    {issue.priority}
-                  </span>
-                </SideField>
-
-                <SideField label="Type">
-                  <span className="inline-flex items-center rounded-full bg-sky-100 px-2 py-0.5 text-[11px] font-semibold text-sky-700 dark:bg-sky-900/40 dark:text-sky-300">
-                    {issue.issue_type}
-                  </span>
-                </SideField>
-
-                <SideField label="Assignee">
-                  {issue.assignee_name ?? <span className="text-zinc-400">Unassigned</span>}
-                </SideField>
-
-                <SideField label="Reporter">{issue.reporter_name ?? "—"}</SideField>
-
-                {issue.due_date && (
-                  <SideField label="Due date">
-                    <span className="text-orange-600 dark:text-orange-400">
-                      {formatWhen(issue.due_date)}
-                    </span>
-                  </SideField>
-                )}
-
-                {issue.parent_id && (
-                  <SideField label="Parent issue">
-                    <button
-                      type="button"
-                      className="font-mono text-sky-600 hover:underline dark:text-sky-400"
-                    >
-                      {issue.parent_id}
-                    </button>
-                  </SideField>
-                )}
-
-                <SideField label="Created">
-                  <span className="text-zinc-500 dark:text-zinc-400">
-                    {formatWhen(issue.created_at)}
-                  </span>
-                </SideField>
+                    <title>{sidebarCollapsed ? "Expand" : "Collapse"}</title>
+                    {sidebarCollapsed ? (
+                      <path strokeLinecap="round" strokeLinejoin="round" d="M15 19l-7-7 7-7" />
+                    ) : (
+                      <path strokeLinecap="round" strokeLinejoin="round" d="M9 5l7 7-7 7" />
+                    )}
+                  </svg>
+                </button>
               </div>
-            </aside>
+              <aside
+                className="overflow-hidden border-l border-zinc-100 transition-all duration-200 dark:border-zinc-800"
+                style={{ width: sidebarCollapsed ? 0 : 224, minWidth: sidebarCollapsed ? 0 : 224 }}
+              >
+                <div className="overflow-y-auto px-4 py-5">
+                  <div className="space-y-5">
+                    <SideField label="Status">
+                      <span
+                        className={clsx(
+                          "inline-flex items-center rounded-full px-2 py-0.5 text-[11px] font-semibold",
+                          STATUS_CHIP[issue.status] ?? "bg-zinc-100 text-zinc-600",
+                        )}
+                      >
+                        {issue.status.replaceAll("_", " ")}
+                      </span>
+                    </SideField>
+
+                    <SideField label="Priority">
+                      <span className={PRIORITY_COLOR[issue.priority] ?? "text-zinc-600"}>
+                        {issue.priority}
+                      </span>
+                    </SideField>
+
+                    <SideField label="Type">
+                      <span className="inline-flex items-center rounded-full bg-sky-100 px-2 py-0.5 text-[11px] font-semibold text-sky-700 dark:bg-sky-900/40 dark:text-sky-300">
+                        {issue.issue_type}
+                      </span>
+                    </SideField>
+
+                    <SideField label="Assignee">
+                      {issue.assignee_name ?? <span className="text-zinc-400">Unassigned</span>}
+                    </SideField>
+
+                    <SideField label="Reporter">{issue.reporter_name ?? "—"}</SideField>
+
+                    {issue.due_date && (
+                      <SideField label="Due date">
+                        <span className="text-orange-600 dark:text-orange-400">
+                          {formatWhen(issue.due_date)}
+                        </span>
+                      </SideField>
+                    )}
+
+                    {issue.parent_id && (
+                      <SideField label="Parent issue">
+                        <button
+                          type="button"
+                          className="font-mono text-sky-600 hover:underline dark:text-sky-400"
+                        >
+                          {issue.parent_id}
+                        </button>
+                      </SideField>
+                    )}
+
+                    <SideField label="Created">
+                      <span className="text-zinc-500 dark:text-zinc-400">
+                        {formatWhen(issue.created_at)}
+                      </span>
+                    </SideField>
+                  </div>
+                </div>
+              </aside>
+            </div>
           </div>
         )}
       </div>
