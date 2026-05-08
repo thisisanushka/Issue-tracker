@@ -90,9 +90,9 @@ services:
       DB_PASSWORD: postgres
       REDIS_HOST: redis_store
       REDIS_PORT: 6379
-      CORS_ORIGINS: http://issue-tracker.app
-      FRONTEND_SUCCESS_REDIRECT_URL: http://issue-tracker.app/auth/success
-      FRONTEND_ERROR_REDIRECT_URL: http://issue-tracker.app/auth/error
+      CORS_ORIGINS: https://issue-tracker.app
+      FRONTEND_SUCCESS_REDIRECT_URL: https://issue-tracker.app/auth/success
+      FRONTEND_ERROR_REDIRECT_URL: https://issue-tracker.app/auth/error
     ports:
       - "8003:8003"
     volumes:
