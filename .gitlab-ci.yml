@@ -27,7 +27,7 @@ frontend_biome_quality:
 
 .ecr_publish_template:
   stage: publish
-  image: docker:27
+  image: amazon/aws-cli:latest
   services:
     - docker:27-dind
   variables:
@@ -36,11 +36,9 @@ frontend_biome_quality:
     AWS_DEFAULT_REGION: ap-south-1
     ECR_REGISTRY: 723920043618.dkr.ecr.ap-south-1.amazonaws.com
   before_script:
-    - apk add --no-cache curl unzip
-    - curl -L "https://awscli.amazonaws.com/awscli-exe-linux-x86_64.zip" -o awscliv2.zip
-    - unzip -q awscliv2.zip && ./aws/install
-    - rm -rf aws awscliv2.zip
+    - yum install -y docker
     - aws --version
+    - docker --version
     - aws ecr get-login-password --region "$AWS_DEFAULT_REGION" | docker login --username AWS --password-stdin "$ECR_REGISTRY"
   script:
     - docker build -t "$ECR_REGISTRY/$ECR_REPOSITORY:$CI_COMMIT_SHA" "$DOCKER_BUILD_CONTEXT"
