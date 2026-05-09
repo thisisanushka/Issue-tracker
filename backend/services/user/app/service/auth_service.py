@@ -1,5 +1,6 @@
 """Auth application services for OAuth, JWT sessions, and credentials flows."""
 
+import asyncio
 import re
 from datetime import timedelta
 from typing import Any
@@ -7,6 +8,8 @@ from urllib.parse import urlencode
 from uuid import UUID
 
 from app.core.config import settings
+from app.core.email_service import send_email
+from app.core.logger import logger
 from app.core.oauth import (
     OAuthError,
     build_google_authorization_url,
@@ -25,6 +28,12 @@ from app.core.security import (
 )
 from app.db.schemas.user import User
 from app.models.auth import AuthResult, GoogleLoginContext, SessionTokens, UserResponse
+from app.repo.password_reset_repo import (
+    delete_reset_token,
+    generate_reset_token,
+    get_reset_token,
+    save_reset_token,
+)
 from app.repo.redis_token_repo import (
     delete_refresh_token,
     get_refresh_token,
@@ -359,3 +368,125 @@ def error_redirect_url(message: str) -> str:
     """Build error redirect URL."""
     query = urlencode({"error": message})
     return f"{settings.FRONTEND_ERROR_REDIRECT_URL}?{query}"
+
+
+# ========================
+# PASSWORD RESET
+# ========================
+
+
+def _build_reset_email_html(
+    *,
+    reset_url: str,
+    username: str,
+) -> str:
+    """Build the HTML body for a password reset email."""
+    expire_label = f"{settings.PASSWORD_RESET_TOKEN_EXPIRE_MINUTES} minutes"
+
+    return f"""<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Reset your password</title>
+</head>
+<body>
+  <p>Hello {username},</p>
+
+  <p>
+    Click below to reset your password:
+  </p>
+
+  <p>
+    <a href="{reset_url}">
+      Reset Password
+    </a>
+  </p>
+
+  <p>
+    This link expires in {expire_label}.
+  </p>
+</body>
+</html>"""
+
+
+async def request_password_reset(
+    db: AsyncSession,
+    *,
+    email: str,
+) -> None:
+    """Initiate a password reset email flow."""
+    user = await get_user_by_email(
+        db,
+        email.lower(),
+    )
+
+    if user is None:
+        return
+
+    token = generate_reset_token()
+
+    ttl = timedelta(minutes=settings.PASSWORD_RESET_TOKEN_EXPIRE_MINUTES)
+
+    await save_reset_token(
+        token=token,
+        user_id=str(user.id),
+        email=user.email,
+        ttl=ttl,
+    )
+
+    reset_url = f"{settings.FRONTEND_RESET_PASSWORD_URL}?token={token}"
+
+    html = _build_reset_email_html(
+        reset_url=reset_url,
+        username=user.username,
+    )
+
+    try:
+        await asyncio.to_thread(
+            send_email,
+            to_email=user.email,
+            subject="Reset your password",
+            body=html,
+            is_html=True,
+        )
+
+    except Exception:
+        logger.error(
+            "Failed to deliver password reset email to {}",
+            user.email,
+        )
+
+
+async def complete_password_reset(
+    db: AsyncSession,
+    *,
+    token: str,
+    new_password: str,
+) -> None:
+    """Validate token and update password."""
+    stored = await get_reset_token(token)
+
+    if stored is None:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Reset token is invalid or has expired",
+        )
+
+    user = await get_user_by_email(
+        db,
+        stored["email"],
+    )
+
+    if user is None:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Reset token is invalid or has expired",
+        )
+
+    await delete_reset_token(token)
+
+    user.password = hash_password(new_password)
+
+    await db.flush()
+    await db.commit()

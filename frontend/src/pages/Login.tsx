@@ -1,43 +1,70 @@
 import { type FormEvent, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
+
 import { AuthPageShell } from "../components/auth/AuthPageShell";
 import { Button } from "../components/Button";
 import { FormError } from "../components/FormError";
 import { InputField } from "../components/InputField";
 import { OAuthButton } from "../components/OAuthButton";
+
 import { useAuth } from "../hooks/useAuth";
+
 import { getGoogleLoginUrl } from "../lib/env";
+
 import { isValidEmail, isValidPasswordLength, PASSWORD_MIN_LENGTH } from "../utils/validation";
 
+/**
+ * Login page used for authenticating existing users.
+ *
+ * Supports email/password authentication and Google OAuth login.
+ */
 export function Login() {
   const navigate = useNavigate();
+
   const { login, loading, error, clearError } = useAuth();
+
   const [email, setEmail] = useState("");
+
   const [password, setPassword] = useState("");
+
   const [fieldErrors, setFieldErrors] = useState<{
     email?: string;
     password?: string;
   }>({});
 
+  /**
+   * Validate credentials and perform login.
+   */
   async function handleSubmit(e: FormEvent) {
     e.preventDefault();
+
     clearError();
-    const next: { email?: string; password?: string } = {};
+
+    const next: {
+      email?: string;
+      password?: string;
+    } = {};
+
     if (!isValidEmail(email)) {
       next.email = "Enter a valid email address.";
     }
+
     if (!isValidPasswordLength(password)) {
       next.password = `Password must be at least ${PASSWORD_MIN_LENGTH} characters.`;
     }
+
     setFieldErrors(next);
+
     if (Object.keys(next).length > 0) {
       return;
     }
+
     try {
       await login(email.trim(), password);
+
       navigate("/home", { replace: true });
     } catch {
-      // Error message is in the store
+      // Error handled in auth store
     }
   }
 
@@ -47,6 +74,7 @@ export function Login() {
     <AuthPageShell subtitle="Sign in to continue">
       <div className="mb-8 hidden text-center md:block">
         <h2 className="text-xl font-semibold tracking-tight text-foreground">Sign in</h2>
+
         <p className="mt-1 text-sm text-muted-foreground">Use your email and password</p>
       </div>
 
@@ -61,12 +89,17 @@ export function Login() {
           value={email}
           onChange={(ev) => {
             setEmail(ev.target.value);
+
             if (fieldErrors.email) {
-              setFieldErrors((f) => ({ ...f, email: undefined }));
+              setFieldErrors((f) => ({
+                ...f,
+                email: undefined,
+              }));
             }
           }}
           error={fieldErrors.email}
         />
+
         <InputField
           label="Password"
           name="password"
@@ -75,12 +108,22 @@ export function Login() {
           value={password}
           onChange={(ev) => {
             setPassword(ev.target.value);
+
             if (fieldErrors.password) {
-              setFieldErrors((f) => ({ ...f, password: undefined }));
+              setFieldErrors((f) => ({
+                ...f,
+                password: undefined,
+              }));
             }
           }}
           error={fieldErrors.password}
         />
+
+        <div className="flex justify-end">
+          <Link to="/forgot-password" className="text-sm font-medium text-primary hover:underline">
+            Forgot password?
+          </Link>
+        </div>
 
         <Button type="submit" className="w-full" loading={loading}>
           Sign in
@@ -91,6 +134,7 @@ export function Login() {
         <div className="absolute inset-0 flex items-center" aria-hidden>
           <div className="w-full border-t border-border" />
         </div>
+
         <div className="relative flex justify-center text-xs uppercase tracking-wide">
           <span className="bg-background px-2 text-muted-foreground">Or continue with</span>
         </div>
@@ -106,6 +150,7 @@ export function Login() {
           Create one
         </Link>
       </p>
+
       <p className="mt-3 text-center text-sm text-muted-foreground">
         <Link to="/" className="font-medium text-primary hover:underline">
           Back to home

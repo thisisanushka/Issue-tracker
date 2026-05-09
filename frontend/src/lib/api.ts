@@ -29,6 +29,8 @@ const EXCLUDED_REFRESH_PATHS = new Set([
   "/auth/signup",
   "/auth/logout",
   "/auth/refresh",
+  "/auth/forgot-password",
+  "/auth/reset-password",
 ]);
 
 /** Single-flight refresh: all concurrent 401s await the same refresh call. */
