@@ -8,6 +8,8 @@ set -euo pipefail
 
 IMAGE_TAG="${CI_COMMIT_SHA:-latest}"
 DEPLOY_BRANCH="${CI_COMMIT_REF_NAME:-shank_ci/cd}"
+AWS_REGION="${AWS_DEFAULT_REGION:-ap-south-1}"
+ECR_REGISTRY="723920043618.dkr.ecr.ap-south-1.amazonaws.com"
 
 mkdir -p ~/.ssh
 chmod 700 ~/.ssh
@@ -39,6 +41,8 @@ ssh "$EC2_USER@$EC2_HOST" "
   cd infra
   export IMAGE_TAG='$IMAGE_TAG'
   export RDS_DB_PASSWORD='$RDS_DB_PASSWORD'
+
+  aws ecr get-login-password --region '$AWS_REGION' | docker login --username AWS --password-stdin '$ECR_REGISTRY'
 
   docker compose -f docker-compose.local-services.yml pull user_service project_service notification_service search_service
   docker compose -f docker-compose.local-services.yml up -d user_service project_service notification_service search_service
