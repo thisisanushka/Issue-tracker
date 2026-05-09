@@ -83,11 +83,11 @@ services:
     env_file:
       - ../backend/services/user/.env
     environment:
-      DB_HOST: postgres_db
+      DB_HOST: postgres.cxqm4qy8isd6.ap-south-1.rds.amazonaws.com
       DB_PORT: 5432
       DB_NAME: user_db
       DB_USERNAME: postgres
-      DB_PASSWORD: postgres
+      DB_PASSWORD: Minnu2313$
       REDIS_HOST: redis_store
       REDIS_PORT: 6379
       CORS_ORIGINS: https://issue-tracker.app
@@ -109,11 +109,11 @@ services:
       dockerfile: Dockerfile
     container_name: project_service
     environment:
-      DB_HOST: postgres_db
+      DB_HOST: postgres.cxqm4qy8isd6.ap-south-1.rds.amazonaws.com
       DB_PORT: 5432
       DB_NAME: project_db
       DB_USERNAME: postgres
-      DB_PASSWORD: postgres
+      DB_PASSWORD: Minnu2313$
       USER_SERVICE_JWKS_URL: http://user_service:8003/.well-known/jwks.json
       KAFKA_BROKER: kafka:9092
     ports:
@@ -156,11 +156,11 @@ services:
     env_file:
       - ../backend/services/notification/.env
     environment:
-      DB_HOST: postgres_db
+      DB_HOST: postgres.cxqm4qy8isd6.ap-south-1.rds.amazonaws.com
       DB_PORT: 5432
       DB_NAME: notification_db
       DB_USERNAME: postgres
-      DB_PASSWORD: postgres
+      DB_PASSWORD: Minnu2313$
       USER_SERVICE_JWKS_URL: http://user_service:8003/.well-known/jwks.json
       KAFKA_BROKER: kafka:9092
       KAFKA_TOPIC_NOTIFICATIONS: ${KAFKA_TOPIC_NOTIFICATIONS}

@@ -8,7 +8,10 @@ DATABASE_URL = (
 )
 
 Base = declarative_base()
-engine = create_async_engine(DATABASE_URL, connect_args={"ssl": False})
+_use_ssl = settings.DB_HOST not in ("localhost", "127.0.0.1", "postgres_db")
+engine = create_async_engine(
+    DATABASE_URL, connect_args={"ssl": "require" if _use_ssl else False}
+)
 AsyncSessionLocal = async_sessionmaker(engine, expire_on_commit=False)
 
 
