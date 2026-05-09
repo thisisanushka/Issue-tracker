@@ -7,6 +7,7 @@ set -euo pipefail
 : "${RDS_DB_PASSWORD:?RDS_DB_PASSWORD is required}"
 
 IMAGE_TAG="${CI_COMMIT_SHA:-latest}"
+DEPLOY_BRANCH="${CI_COMMIT_REF_NAME:-shank_ci/cd}"
 
 mkdir -p ~/.ssh
 chmod 700 ~/.ssh
@@ -19,7 +20,14 @@ fi
 
 ssh "$EC2_USER@$EC2_HOST" "
   set -euo pipefail
-  cd '$EC2_APP_DIR/infra'
+  cd '$EC2_APP_DIR'
+
+  # Keep EC2 checkout aligned with the branch that triggered this pipeline.
+  git fetch --all --prune
+  git checkout '$DEPLOY_BRANCH'
+  git pull --ff-only origin '$DEPLOY_BRANCH'
+
+  cd infra
   export IMAGE_TAG='$IMAGE_TAG'
   export RDS_DB_PASSWORD='$RDS_DB_PASSWORD'
 
