@@ -44,6 +44,6 @@ ssh "$EC2_USER@$EC2_HOST" "
 
   aws ecr get-login-password --region '$AWS_REGION' | docker login --username AWS --password-stdin '$ECR_REGISTRY'
 
-  docker compose -f docker-compose.local-services.yml pull user_service project_service notification_service search_service
-  docker compose -f docker-compose.local-services.yml up -d user_service project_service notification_service search_service
+  docker compose -f docker-compose.local-services.yml pull user_service project_service notification_service search_service caddy
+  docker compose -f docker-compose.local-services.yml up -d user_service project_service notification_service search_service caddy
 "

@@ -167,14 +167,12 @@ services:
         condition: service_healthy
 
   caddy:
-    image: caddy:latest
+    image: 723920043618.dkr.ecr.ap-south-1.amazonaws.com/caddy-frontend:${IMAGE_TAG:-latest}
     container_name: caddy
     ports:
       - "80:80"
       - "443:443"
     volumes:
-      - ./Caddyfile:/etc/caddy/Caddyfile:ro
-      - ../frontend/dist:/app/frontend/dist:ro
       - caddy_data:/data
       - caddy_config:/config
     depends_on:
