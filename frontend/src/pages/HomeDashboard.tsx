@@ -80,6 +80,10 @@ export function HomeDashboard() {
   const selectedProject = selectedProjectId
     ? projectsList.find((p) => p.project_id === selectedProjectId)
     : null;
+  const memberProjectIds = new Set(projectsList.map((p) => p.project_id));
+  const selectedProjectIsMember =
+    selectedProjectId !== null && memberProjectIds.has(selectedProjectId);
+  const issueViewProjectIsMember = view.type === "issue" && memberProjectIds.has(view.projectId);
 
   function handleIssueClick(projectId: string, issueId: string) {
     lastSyncedSearchKey.current = null;
@@ -213,6 +217,7 @@ export function HomeDashboard() {
             selectedProjectId={selectedProjectId}
             onSelectProject={handleProjectSelect}
             loadingProjects={loadingProjects}
+            canAddMembers={selectedProjectIsMember}
           />
         </div>
 
@@ -276,6 +281,7 @@ export function HomeDashboard() {
                 <IssueDetailPanel
                   projectId={view.projectId}
                   issueId={view.issueId}
+                  canEditIssue={issueViewProjectIsMember}
                   onBack={() => {
                     lastSyncedSearchKey.current = null;
                     setView({ type: "list" });

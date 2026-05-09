@@ -10,6 +10,7 @@ type LeftPanelProps = {
   selectedProjectId: string | null;
   onSelectProject: (id: string) => void;
   loadingProjects: boolean;
+  canAddMembers: boolean;
 };
 
 export function LeftPanel({
@@ -17,6 +18,7 @@ export function LeftPanel({
   selectedProjectId,
   onSelectProject,
   loadingProjects,
+  canAddMembers,
 }: Readonly<LeftPanelProps>) {
   const navigate = useNavigate();
 
@@ -49,7 +51,7 @@ export function LeftPanel({
   }
 
   async function handleAddMember(user: UserSearchResult) {
-    if (!selectedProjectId) return;
+    if (!selectedProjectId || !canAddMembers) return;
     setAddingId(user.id);
     setAddError(null);
     setAddSuccess(null);
@@ -192,7 +194,7 @@ export function LeftPanel({
           </svg>
           New Issue
         </button>
-        {selectedProjectId && (
+        {selectedProjectId && canAddMembers && (
           <button
             type="button"
             onClick={() => setModalOpen(true)}

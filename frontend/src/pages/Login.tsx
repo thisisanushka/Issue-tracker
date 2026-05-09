@@ -8,10 +8,19 @@ import { InputField } from "../components/InputField";
 import { OAuthButton } from "../components/OAuthButton";
 
 import { useAuth } from "../hooks/useAuth";
+import { useSessionBootstrap } from "../hooks/useSessionBootstrap";
 
 import { getGoogleLoginUrl } from "../lib/env";
 
 import { isValidEmail, isValidPasswordLength, PASSWORD_MIN_LENGTH } from "../utils/validation";
+
+function hasAuthCookies(): boolean {
+  if (typeof document === "undefined") {
+    return false;
+  }
+  const cookie = document.cookie;
+  return cookie.includes("access_token=") || cookie.includes("refresh_token=");
+}
 
 /**
  * Login page used for authenticating existing users.
@@ -22,6 +31,7 @@ export function Login() {
   const navigate = useNavigate();
   const location = useLocation();
   const passwordReset = (location.state as { passwordReset?: boolean } | null)?.passwordReset;
+  const { bootstrapping } = useSessionBootstrap({ enabled: hasAuthCookies() });
 
   const { login, loading, error, clearError } = useAuth();
 
@@ -71,6 +81,22 @@ export function Login() {
   }
 
   const googleUrl = getGoogleLoginUrl();
+
+  if (bootstrapping) {
+    return (
+      <div
+        className="flex min-h-[60vh] flex-col items-center justify-center gap-4"
+        role="status"
+        aria-live="polite"
+      >
+        <span className="sr-only">Checking session</span>
+        <div
+          className="size-10 animate-spin rounded-full border-2 border-sky-600 border-t-transparent dark:border-sky-400"
+          aria-hidden
+        />
+      </div>
+    );
+  }
 
   return (
     <AuthPageShell subtitle="Sign in to continue">
