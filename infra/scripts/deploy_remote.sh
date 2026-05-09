@@ -23,8 +23,17 @@ ssh "$EC2_USER@$EC2_HOST" "
   cd '$EC2_APP_DIR'
 
   # Keep EC2 checkout aligned with the branch that triggered this pipeline.
+  # Stash local EC2-only edits first so branch switches do not fail.
+  if ! git diff --quiet || ! git diff --cached --quiet; then
+    git stash push --include-untracked -m 'ci-deploy-auto-stash'
+  fi
+
   git fetch --all --prune
-  git checkout '$DEPLOY_BRANCH'
+  if git show-ref --verify --quiet 'refs/heads/$DEPLOY_BRANCH'; then
+    git checkout '$DEPLOY_BRANCH'
+  else
+    git checkout -b '$DEPLOY_BRANCH' 'origin/$DEPLOY_BRANCH'
+  fi
   git pull --ff-only origin '$DEPLOY_BRANCH'
 
   cd infra
