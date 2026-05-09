@@ -119,6 +119,7 @@ function SideField({ label, children }: Readonly<{ label: string; children: Reac
 type IssueDetailPanelProps = {
   projectId: string;
   issueId: string;
+  canEditIssue: boolean;
   onBack: () => void;
   onIssueUpdated?: () => void;
 };
@@ -126,6 +127,7 @@ type IssueDetailPanelProps = {
 export function IssueDetailPanel({
   projectId,
   issueId,
+  canEditIssue,
   onBack,
   onIssueUpdated,
 }: Readonly<IssueDetailPanelProps>) {
@@ -223,7 +225,7 @@ export function IssueDetailPanel({
   // ─── edit ─────────────────────────────────────────────────────────────────
 
   async function startEdit() {
-    if (!issue) return;
+    if (!issue || !canEditIssue) return;
     setOptionsLoading(true);
     setPatchError(null);
     try {
@@ -467,7 +469,7 @@ export function IssueDetailPanel({
           </>
         )}
 
-        {issue && user && (
+        {issue && user && canEditIssue && (
           <div className="ml-auto">
             {!isEditing ? (
               <button

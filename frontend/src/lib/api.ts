@@ -194,7 +194,10 @@ api.interceptors.response.use(
     } catch {
       const { useAuthStore } = await import("../store/authStore");
       useAuthStore.getState().clearAuth();
-      window.location.assign("/login");
+      const path = window.location.pathname;
+      if (path !== "/login" && path !== "/register") {
+        window.location.assign("/login");
+      }
       return Promise.reject(toApiError(ax));
     }
 

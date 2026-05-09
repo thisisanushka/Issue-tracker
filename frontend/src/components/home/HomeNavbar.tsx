@@ -62,7 +62,7 @@ export function HomeNavbar({
     ? results.filter((r) => {
         if (r.type === "project") return r.id in projects;
         if (r.type === "issue") {
-          if (!r.project_id) return true;
+          if (!r.project_id) return false;
           return r.project_id in projects;
         }
         return false;

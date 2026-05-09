@@ -1,5 +1,6 @@
 import { BrowserRouter, Navigate, Route, Routes, useParams } from "react-router-dom";
 import { ProtectedRoute } from "../components/ProtectedRoute";
+import { PublicOnlyRoute } from "../components/PublicOnlyRoute";
 import { AuthError } from "../pages/AuthError";
 import { AuthSuccess } from "../pages/AuthSuccess";
 import { CreateIssue } from "../pages/CreateIssue";
@@ -44,11 +45,15 @@ export function AppRouter() {
     <BrowserRouter>
       <Routes>
         <Route path="/" element={<RootLayout />}>
+          {/* Public-only routes (redirect authenticated users to /home) */}
+          <Route element={<PublicOnlyRoute />}>
+            <Route index element={<Navigate to="/login" replace />} />
+            <Route path="login" element={<Login />} />
+            <Route path="register" element={<Register />} />
+            <Route path="reister" element={<Navigate to="/register" replace />} />
+          </Route>
+
           {/* Public Routes */}
-          <Route index element={<Navigate to="/login" replace />} />
-          <Route path="login" element={<Login />} />
-          <Route path="register" element={<Register />} />
-          <Route path="reister" element={<Navigate to="/register" replace />} />
           <Route path="forgot-password" element={<ForgotPassword />} />
           <Route path="reset-password" element={<ResetPassword />} />
           <Route path="auth/success" element={<AuthSuccess />} />
