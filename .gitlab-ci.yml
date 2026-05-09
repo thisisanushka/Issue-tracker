@@ -27,7 +27,7 @@ frontend_biome_quality:
 
 .ecr_publish_template:
   stage: publish
-  image: docker:27-git
+  image: docker:27
   services:
     - docker:27-dind
   variables:
@@ -41,7 +41,6 @@ frontend_biome_quality:
     - unzip -q awscliv2.zip && ./aws/install
     - rm -rf aws awscliv2.zip
     - aws --version
-    - docker --version
     - aws ecr get-login-password --region "$AWS_DEFAULT_REGION" | docker login --username AWS --password-stdin "$ECR_REGISTRY"
   script:
     - docker build -t "$ECR_REGISTRY/$ECR_REPOSITORY:$CI_COMMIT_SHA" "$DOCKER_BUILD_CONTEXT"
