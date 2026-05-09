@@ -53,6 +53,8 @@ export function ResetPassword() {
     );
   }
 
+  const resetToken = token;
+
   /**
    * Validate passwords and submit reset request.
    */
@@ -80,7 +82,7 @@ export function ResetPassword() {
     setLoading(true);
 
     try {
-      await postResetPassword(token, newPassword);
+      await postResetPassword(resetToken, newPassword);
 
       navigate("/login", {
         replace: true,
