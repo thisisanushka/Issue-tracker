@@ -9,7 +9,9 @@ Endpoints:
 from typing import Annotated
 
 from app.core.dependencies import get_current_user_dep
+from app.core.logger import logger
 from app.db.conn import get_db
+from app.exceptions.project import ProjectAccessDenied
 from app.models.project import (
     AddMemberRequest,
     ProjectCreateRequest,
@@ -17,6 +19,7 @@ from app.models.project import (
     ProjectListResponse,
     ProjectMemberResponse,
 )
+from app.repo.issue_repo import get_issue_project_id_by_issue_key
 from app.service.project_service import (
     add_member_to_project,
     create_project_service,
@@ -24,7 +27,7 @@ from app.service.project_service import (
     list_project_members_for_user,
     list_user_projects,
 )
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.ext.asyncio import AsyncSession
 
 router = APIRouter(tags=["Project"])
@@ -98,6 +101,51 @@ async def list_projects(
     ```
     """
     return await list_user_projects(db, current_user)
+
+
+@router.get(
+    "/issue/{issue_id}/location",
+    summary="Resolve issue key to project id (for search / deep links)",
+)
+async def issue_project_location(
+    issue_id: str,
+    current_user: CurrentUserDep,
+    db: DbDep,
+):
+    """
+    Returns the project that owns this issue. Caller must be a member of that project.
+    Used when search index rows omit project_id (legacy Meilisearch documents).
+    """
+    raw_key = issue_id.strip()
+    project_id = await get_issue_project_id_by_issue_key(db, raw_key)
+    if project_id is None:
+        logger.warning(
+            "issue_location: no DB row for issue_id={!r} "
+            "(Meilisearch may be ahead of this DB "
+            "or id mismatch)",
+            raw_key,
+        )
+        raise HTTPException(
+            status_code=404,
+            detail="Issue not found in database —"
+            " search index may be stale; re-run search seed "
+            "or create the issue in this environment.",
+        )
+    try:
+        await get_project_detail(db, project_id, current_user)
+    except ProjectAccessDenied:
+        logger.warning(
+            "issue_location: access denied issue_id={!r} project_id={!r} user_sub={!r}",
+            raw_key,
+            project_id,
+            str(current_user.get("sub")),
+        )
+        raise HTTPException(
+            status_code=403,
+            detail="You are not a member of the project that owns this issue.",
+        ) from None
+
+    return {"project_id": project_id, "issue_id": raw_key}
 
 
 @router.get(

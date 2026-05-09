@@ -55,6 +55,7 @@ async def handle_event(event: dict) -> None:
     elif event_name in issue_events:
         document = {
             "id": payload["issue_id"],
+            "project_id": payload.get("project_id", ""),
             "title": payload.get("title", ""),
             "description": payload.get("description", ""),
             "type": "issue",

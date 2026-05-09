@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useShallow } from "zustand/shallow";
 import type { AnalyticsResponse } from "../api/analytics";
 import { postProjectAnalytics } from "../api/analytics";
@@ -116,11 +116,14 @@ export function useHomePage() {
     };
   }, [selectedProjectId]);
 
-  const selectProject = (projectId: string) => {
-    setSelectedProjectId(projectId);
-    setCurrentProject(projectId);
-    setFilters(EMPTY_FILTERS);
-  };
+  const selectProject = useCallback(
+    (projectId: string) => {
+      setSelectedProjectId(projectId);
+      setCurrentProject(projectId);
+      setFilters(EMPTY_FILTERS);
+    },
+    [setCurrentProject],
+  );
 
   const setFilter = (key: keyof IssueFilters, value: string) => {
     setFilters((prev) => ({ ...prev, [key]: value }));

@@ -137,6 +137,7 @@ async def _fetch_documents() -> tuple[list[dict], list[dict]]:
     issue_docs = [
         {
             "id": i.issue_id,
+            "project_id": i.project_id or "",
             "title": i.title or "",
             "description": i.description or "",
             "type": "issue",

@@ -1,4 +1,4 @@
-import { BrowserRouter, Navigate, Route, Routes } from "react-router-dom";
+import { BrowserRouter, Navigate, Route, Routes, useParams } from "react-router-dom";
 import { ProtectedRoute } from "../components/ProtectedRoute";
 import { AuthError } from "../pages/AuthError";
 import { AuthSuccess } from "../pages/AuthSuccess";
@@ -11,6 +11,25 @@ import { NotFound } from "../pages/NotFound";
 import { Register } from "../pages/Register";
 import { ResetPassword } from "../pages/ResetPassword";
 import { RootLayout } from "./RootLayout";
+
+/** Old `/projects/:id` links → home with that project selected. */
+function LegacyProjectToHome() {
+  const { projectId } = useParams<{ projectId: string }>();
+  if (!projectId) return <Navigate to="/home" replace />;
+  return <Navigate to={`/home?project=${encodeURIComponent(projectId)}`} replace />;
+}
+
+/** Old deep links → home with project + issue split view. */
+function LegacyProjectIssueToHome() {
+  const { projectId, issueId } = useParams<{ projectId: string; issueId: string }>();
+  if (!projectId || !issueId) return <Navigate to="/home" replace />;
+  return (
+    <Navigate
+      to={`/home?project=${encodeURIComponent(projectId)}&issue=${encodeURIComponent(issueId)}`}
+      replace
+    />
+  );
+}
 
 /**
  * AppRouter
@@ -44,15 +63,15 @@ export function AppRouter() {
             <Route path="profile" element={<Navigate to="/home" replace />} />
             <Route path="my-issues" element={<Navigate to="/home" replace />} />
             <Route path="projects" element={<Navigate to="/home" replace />} />
-            <Route path="projects/:projectId" element={<Navigate to="/home" replace />} />
+            {/* Literal paths before `:projectId` so e.g. `/projects/create` is not captured as an id */}
+            <Route path="projects/create" element={<CreateProject />} />
+            <Route path="projects/:projectId/issues/create" element={<CreateIssue />} />
             <Route
               path="projects/:projectId/issues/:issueId"
-              element={<Navigate to="/home" replace />}
+              element={<LegacyProjectIssueToHome />}
             />
-            {/* Still-active pages */}
-            <Route path="projects/create" element={<CreateProject />} />
+            <Route path="projects/:projectId" element={<LegacyProjectToHome />} />
             <Route path="issues/create" element={<CreateIssue />} />
-            <Route path="projects/:projectId/issues/create" element={<CreateIssue />} />
           </Route>
 
           {/* 404 */}
