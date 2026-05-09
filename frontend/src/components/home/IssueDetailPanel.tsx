@@ -167,7 +167,7 @@ export function IssueDetailPanel({
   /** ID of the comment whose soft-delete is in flight, or null. */
   const [deletingCommentId, setDeletingCommentId] = useState<string | null>(null);
 
-  const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
+  const [sidebarCollapsed, setSidebarCollapsed] = useState(true);
 
   // ─── @mention autocomplete state ─────────────────────────────────────────
 
