@@ -14,6 +14,7 @@ from app.core.redis_client import close_redis, init_redis
 from app.core.security import build_jwks
 from app.db.conn import Base, engine
 from app.exceptions.handlers import register_exception_handlers
+from app.service.kafka_producer import kafka_producer
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from sqlalchemy import text
@@ -49,7 +50,13 @@ async def lifespan(app: FastAPI):
     await init_redis()
     logger.info("Redis connection established")
 
+    await kafka_producer.start()
+    logger.info("Kafka producer started")
+
     yield
+
+    await kafka_producer.stop()
+    logger.info("Kafka producer stopped")
 
     await close_redis()
     logger.info("Redis connection closed")

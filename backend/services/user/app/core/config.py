@@ -33,6 +33,8 @@ class Settings(BaseSettings):
     GOOGLE_REDIRECT_URI: str = "http://localhost:8003/api/v1/auth/google/callback"
     GOOGLE_OAUTH_SCOPES: str = "openid email profile"
 
+    # After OAuth, users are sent to these SPA URLs.
+    # Match dev (localhost:5173) or prod origin.
     FRONTEND_SUCCESS_REDIRECT_URL: str = "http://localhost:5173"
     FRONTEND_ERROR_REDIRECT_URL: str = "http://localhost:5173"
     CORS_ORIGINS: str = "http://localhost:5173"
@@ -50,20 +52,16 @@ class Settings(BaseSettings):
     COOKIE_SAMESITE: str = "lax"
     COOKIE_DOMAIN: str | None = None
 
-    # SMTP settings for transactional emails sent by the user service
-    SMTP_HOST: str = "localhost"
-    SMTP_PORT: int = 1025
-    SMTP_USERNAME: str = ""
-    SMTP_PASSWORD: str = ""
-    SMTP_FROM_EMAIL: str = ""
-    SMTP_FROM_NAME: str = "Reporter"
-    SMTP_USE_TLS: bool = False
-    SMTP_USE_STARTTLS: bool = False
-    SMTP_TIMEOUT_SECONDS: int = 30
-
+    # Forgot-password emails link here; backend appends ?token=<reset_token>.
+    # Dev: http://localhost:5173/reset-password — Prod: set to your public SPA, e.g.
+    # https://issue-tracker.com/reset-password (override via env, not code).
     FRONTEND_RESET_PASSWORD_URL: str = "http://localhost:5173/reset-password"
 
     PASSWORD_RESET_TOKEN_EXPIRE_MINUTES: int = 60
+
+    KAFKA_BROKER: str = "localhost:9094"
+    KAFKA_TOPIC_NOTIFICATIONS: str = "notifications"
+    KAFKA_EVENT_AUTH_PASSWORD_RESET: str = "auth.password_reset_requested"
 
     model_config = SettingsConfigDict(env_file=".env", extra="ignore")
 

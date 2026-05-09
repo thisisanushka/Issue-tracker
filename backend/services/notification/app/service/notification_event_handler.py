@@ -90,19 +90,19 @@ async def handle_notification_event(db: AsyncSession, message: dict[str, Any]) -
     )
     sender_username = str(actor.get("username") or "")
 
-    project = payload.get("project") or {}
-    project_id = str(project.get("project_id") or "")
-    if not project_id:
-        raise ValueError("missing project.project_id")
-
     receiver_id, receiver_username, receiver_email = _parse_recipient(payload)
 
+    project_id: str | None = None
     issue_id: str | None = None
     comment_id: UUID | None = None
     subject: str = "Notification"
     html: str = "<p>Notification</p>"
 
     if event_name == settings.KAFKA_EVENT_NOTIFICATION_MEMBER_ADDED:
+        project = payload.get("project") or {}
+        project_id = str(project.get("project_id") or "")
+        if not project_id:
+            raise ValueError("missing project.project_id")
         member = payload.get("member") or {}
         role = str(payload.get("role") or "")
         pt = str(project.get("title") or project_id)
@@ -115,6 +115,10 @@ async def handle_notification_event(db: AsyncSession, message: dict[str, Any]) -
         )
 
     elif event_name == settings.KAFKA_EVENT_NOTIFICATION_ISSUE_ASSIGNED:
+        project = payload.get("project") or {}
+        project_id = str(project.get("project_id") or "")
+        if not project_id:
+            raise ValueError("missing project.project_id")
         issue = payload.get("issue") or {}
         assignee = payload.get("assignee") or {}
         issue_id = str(issue.get("issue_id") or "")
@@ -129,6 +133,10 @@ async def handle_notification_event(db: AsyncSession, message: dict[str, Any]) -
         )
 
     elif event_name == settings.KAFKA_EVENT_NOTIFICATION_ISSUE_STATUS:
+        project = payload.get("project") or {}
+        project_id = str(project.get("project_id") or "")
+        if not project_id:
+            raise ValueError("missing project.project_id")
         issue = payload.get("issue") or {}
         issue_id = str(issue.get("issue_id") or "")
         pt = str(project.get("title") or project_id)
@@ -142,6 +150,10 @@ async def handle_notification_event(db: AsyncSession, message: dict[str, Any]) -
         )
 
     elif event_name == settings.KAFKA_EVENT_NOTIFICATION_ISSUE_PRIORITY:
+        project = payload.get("project") or {}
+        project_id = str(project.get("project_id") or "")
+        if not project_id:
+            raise ValueError("missing project.project_id")
         issue = payload.get("issue") or {}
         issue_id = str(issue.get("issue_id") or "")
         pt = str(project.get("title") or project_id)
@@ -155,6 +167,10 @@ async def handle_notification_event(db: AsyncSession, message: dict[str, Any]) -
         )
 
     elif event_name == settings.KAFKA_EVENT_NOTIFICATION_COMMENT_MENTION:
+        project = payload.get("project") or {}
+        project_id = str(project.get("project_id") or "")
+        if not project_id:
+            raise ValueError("missing project.project_id")
         issue = payload.get("issue") or {}
         comment = payload.get("comment") or {}
         mentioned = payload.get("mentioned_user") or {}
@@ -170,6 +186,15 @@ async def handle_notification_event(db: AsyncSession, message: dict[str, Any]) -
             actor_name=_actor_name(payload),
             mentioned_name=mentioned_name,
             snippet=snippet,
+        )
+
+    elif event_name == settings.KAFKA_EVENT_AUTH_PASSWORD_RESET:
+        reset_url = str(payload.get("reset_url") or "")
+        expires_in_minutes = int(payload.get("expires_in_minutes") or 60)
+        subject, html = templates.render_password_reset(
+            username=receiver_username,
+            reset_url=reset_url,
+            expires_in_minutes=expires_in_minutes,
         )
 
     else:

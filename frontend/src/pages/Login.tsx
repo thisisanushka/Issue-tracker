@@ -1,5 +1,5 @@
 import { type FormEvent, useState } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { Link, useLocation, useNavigate } from "react-router-dom";
 
 import { AuthPageShell } from "../components/auth/AuthPageShell";
 import { Button } from "../components/Button";
@@ -20,6 +20,8 @@ import { isValidEmail, isValidPasswordLength, PASSWORD_MIN_LENGTH } from "../uti
  */
 export function Login() {
   const navigate = useNavigate();
+  const location = useLocation();
+  const passwordReset = (location.state as { passwordReset?: boolean } | null)?.passwordReset;
 
   const { login, loading, error, clearError } = useAuth();
 
@@ -77,6 +79,12 @@ export function Login() {
 
         <p className="mt-1 text-sm text-muted-foreground">Use your email and password</p>
       </div>
+
+      {passwordReset && (
+        <p className="mb-4 rounded-md bg-green-50 px-4 py-3 text-sm text-green-700 dark:bg-green-950 dark:text-green-300">
+          Your password has been reset. Sign in with your new password.
+        </p>
+      )}
 
       <FormError message={error} />
 

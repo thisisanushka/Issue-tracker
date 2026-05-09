@@ -1,6 +1,5 @@
 """Auth application services for OAuth, JWT sessions, and credentials flows."""
 
-import asyncio
 import re
 from datetime import timedelta
 from typing import Any
@@ -8,8 +7,6 @@ from urllib.parse import urlencode
 from uuid import UUID
 
 from app.core.config import settings
-from app.core.email_service import send_email
-from app.core.logger import logger
 from app.core.oauth import (
     OAuthError,
     build_google_authorization_url,
@@ -46,6 +43,7 @@ from app.repo.user_repo import (
     get_user_by_username,
     update_google_profile,
 )
+from app.service.notification_events import publish_notification
 from fastapi import HTTPException, status
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -375,41 +373,6 @@ def error_redirect_url(message: str) -> str:
 # ========================
 
 
-def _build_reset_email_html(
-    *,
-    reset_url: str,
-    username: str,
-) -> str:
-    """Build the HTML body for a password reset email."""
-    expire_label = f"{settings.PASSWORD_RESET_TOKEN_EXPIRE_MINUTES} minutes"
-
-    return f"""<!DOCTYPE html>
-<html lang="en">
-<head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Reset your password</title>
-</head>
-<body>
-  <p>Hello {username},</p>
-
-  <p>
-    Click below to reset your password:
-  </p>
-
-  <p>
-    <a href="{reset_url}">
-      Reset Password
-    </a>
-  </p>
-
-  <p>
-    This link expires in {expire_label}.
-  </p>
-</body>
-</html>"""
-
-
 async def request_password_reset(
     db: AsyncSession,
     *,
@@ -437,25 +400,18 @@ async def request_password_reset(
 
     reset_url = f"{settings.FRONTEND_RESET_PASSWORD_URL}?token={token}"
 
-    html = _build_reset_email_html(
-        reset_url=reset_url,
-        username=user.username,
+    await publish_notification(
+        settings.KAFKA_EVENT_AUTH_PASSWORD_RESET,
+        {
+            "recipient": {
+                "user_id": str(user.id),
+                "username": user.username,
+                "email": user.email,
+            },
+            "reset_url": reset_url,
+            "expires_in_minutes": settings.PASSWORD_RESET_TOKEN_EXPIRE_MINUTES,
+        },
     )
-
-    try:
-        await asyncio.to_thread(
-            send_email,
-            to_email=user.email,
-            subject="Reset your password",
-            body=html,
-            is_html=True,
-        )
-
-    except Exception:
-        logger.error(
-            "Failed to deliver password reset email to {}",
-            user.email,
-        )
 
 
 async def complete_password_reset(

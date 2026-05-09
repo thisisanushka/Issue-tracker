@@ -4,10 +4,12 @@ import { AuthError } from "../pages/AuthError";
 import { AuthSuccess } from "../pages/AuthSuccess";
 import { CreateIssue } from "../pages/CreateIssue";
 import { CreateProject } from "../pages/CreateProject";
+import { ForgotPassword } from "../pages/ForgotPassword";
 import { HomeDashboard } from "../pages/HomeDashboard";
 import { Login } from "../pages/Login";
 import { NotFound } from "../pages/NotFound";
 import { Register } from "../pages/Register";
+import { ResetPassword } from "../pages/ResetPassword";
 import { RootLayout } from "./RootLayout";
 
 /**
@@ -28,6 +30,8 @@ export function AppRouter() {
           <Route path="login" element={<Login />} />
           <Route path="register" element={<Register />} />
           <Route path="reister" element={<Navigate to="/register" replace />} />
+          <Route path="forgot-password" element={<ForgotPassword />} />
+          <Route path="reset-password" element={<ResetPassword />} />
           <Route path="auth/success" element={<AuthSuccess />} />
           <Route path="auth/error" element={<AuthError />} />
 
