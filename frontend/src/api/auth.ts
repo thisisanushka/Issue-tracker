@@ -31,3 +31,14 @@ export async function postSignUp(
 export async function postLogout(): Promise<void> {
   await api.post("/auth/logout");
 }
+
+export async function postForgotPassword(email: string): Promise<void> {
+  await api.post("/auth/forgot-password", { email });
+}
+
+export async function postResetPassword(token: string, newPassword: string): Promise<void> {
+  await api.post("/auth/reset-password", {
+    token,
+    new_password: newPassword,
+  });
+}

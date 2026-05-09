@@ -133,6 +133,33 @@ def render_priority_changed(
     return subject, _wrap_html(subject, inner)
 
 
+def render_password_reset(
+    *, username: str, reset_url: str, expires_in_minutes: int
+) -> tuple[str, str]:
+    un = html.escape(username)
+    url = html.escape(reset_url)
+    subject = "Reset your password"
+    inner = f"""
+      <p style="margin:0 0 8px;color:#71717a;font-size:13px;">PASSWORD RESET</p>
+      <h2 style="margin:0 0 16px;color:#18181b;font-size:20px;">Hi {un},</h2>
+      <p style="color:#3f3f46;font-size:14px;line-height:1.6;">
+        Click the button below to reset your password. This link expires in
+        <strong>{expires_in_minutes} minutes</strong>.
+      </p>
+      <p style="margin:24px 0;">
+        <a href="{url}"
+           style="background:#18181b;color:#ffffff;text-decoration:none;
+                  padding:10px 20px;border-radius:6px;font-size:14px;font-weight:bold;">
+          Reset Password
+        </a>
+      </p>
+      <p style="color:#71717a;font-size:13px;">
+        If you did not request this, you can safely ignore this email.
+      </p>
+    """
+    return subject, _wrap_html(subject, inner)
+
+
 def render_mention(
     *,
     issue_title: str,

@@ -156,6 +156,7 @@ async def create_new_issue(
             settings.KAFKA_EVENT_SEARCH_ISSUE_CREATED,
             {
                 "issue_id": issue.issue_id,
+                "project_id": project_id,
                 "title": issue.title,
                 "description": issue.description,
             },

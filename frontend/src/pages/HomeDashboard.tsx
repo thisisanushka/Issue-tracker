@@ -1,5 +1,6 @@
-﻿import { useState } from "react";
+﻿import { useEffect, useRef, useState } from "react";
 import { Panel, Group as PanelGroup, Separator as PanelResizeHandle } from "react-resizable-panels";
+import { useNavigate, useSearchParams } from "react-router-dom";
 import { AnalyticsPanel } from "../components/home/AnalyticsPanel";
 import { HomeNavbar } from "../components/home/HomeNavbar";
 import { IssueDetailPanel } from "../components/home/IssueDetailPanel";
@@ -15,6 +16,10 @@ type PanelView =
   | { type: "profile" };
 
 const ISSUE_LIST_SKELETON_KEYS = ["s0", "s1", "s2", "s3", "s4", "s5"] as const;
+
+function clearHomeSearch(navigate: ReturnType<typeof useNavigate>) {
+  navigate({ pathname: "/home", search: "" }, { replace: true });
+}
 
 export function HomeDashboard() {
   const {
@@ -39,20 +44,54 @@ export function HomeDashboard() {
   } = useHomePage();
 
   const [view, setView] = useState<PanelView>({ type: "list" });
+  const [searchParams] = useSearchParams();
+  const navigate = useNavigate();
 
   const [leftCollapsed, setLeftCollapsed] = useState(false);
+
+  const projectParam = searchParams.get("project");
+  const issueParam = searchParams.get("issue");
+
+  /** Avoid effect-driven setState loops when URL matches current UI (stable selectProject alone is not enough if projectsList churns). */
+  const lastSyncedSearchKey = useRef<string | null>(null);
+
+  // Deep links: `/home?project=…&issue=…` and legacy `/projects/…` redirects.
+  useEffect(() => {
+    if (view.type === "profile") return;
+    if (loadingProjects) return;
+    if (!projectParam) {
+      lastSyncedSearchKey.current = null;
+      return;
+    }
+    if (!projectsList.some((p) => p.project_id === projectParam)) return;
+
+    const key = `${projectParam}\0${issueParam ?? ""}`;
+    if (lastSyncedSearchKey.current === key) return;
+    lastSyncedSearchKey.current = key;
+
+    selectProject(projectParam);
+    if (issueParam) {
+      setView({ type: "issue", projectId: projectParam, issueId: issueParam });
+    } else {
+      setView({ type: "list" });
+    }
+  }, [loadingProjects, projectsList, projectParam, issueParam, selectProject, view.type]);
 
   const selectedProject = selectedProjectId
     ? projectsList.find((p) => p.project_id === selectedProjectId)
     : null;
 
   function handleIssueClick(projectId: string, issueId: string) {
+    lastSyncedSearchKey.current = null;
     setView({ type: "issue", projectId, issueId });
+    clearHomeSearch(navigate);
   }
 
   function handleProjectSelect(id: string) {
+    lastSyncedSearchKey.current = null;
     selectProject(id);
     setView({ type: "list" });
+    clearHomeSearch(navigate);
   }
 
   // ── Shared issue-list content (used in both list view and issue split view) ──
@@ -144,7 +183,24 @@ export function HomeDashboard() {
 
   return (
     <div className="flex h-screen flex-col overflow-hidden bg-white dark:bg-zinc-950">
-      <HomeNavbar onProfileClick={() => setView({ type: "profile" })} />
+      <HomeNavbar
+        onProfileClick={() => setView({ type: "profile" })}
+        onOpenProject={(projectId) => {
+          lastSyncedSearchKey.current = null;
+          selectProject(projectId);
+          setView({ type: "list" });
+          navigate(`/home?project=${encodeURIComponent(projectId)}`, { replace: true });
+        }}
+        onOpenIssue={(projectId, issueId) => {
+          lastSyncedSearchKey.current = null;
+          selectProject(projectId);
+          setView({ type: "issue", projectId, issueId });
+          navigate(
+            `/home?project=${encodeURIComponent(projectId)}&issue=${encodeURIComponent(issueId)}`,
+            { replace: true },
+          );
+        }}
+      />
 
       <div className="flex flex-1 overflow-hidden">
         {/* Left nav — fixed width, collapsible only (no resize) */}
@@ -188,7 +244,14 @@ export function HomeDashboard() {
         {/* Right main area */}
         <div className="flex flex-1 flex-col overflow-hidden">
           {/* ── Profile view ───────────────────────────────────────── */}
-          {view.type === "profile" && <ProfilePanel onBack={() => setView({ type: "list" })} />}
+          {view.type === "profile" && (
+            <ProfilePanel
+              onBack={() => {
+                lastSyncedSearchKey.current = null;
+                setView({ type: "list" });
+              }}
+            />
+          )}
 
           {/* ── Issue detail: issue list + detail, resizable ── */}
           {view.type === "issue" && (
@@ -213,7 +276,11 @@ export function HomeDashboard() {
                 <IssueDetailPanel
                   projectId={view.projectId}
                   issueId={view.issueId}
-                  onBack={() => setView({ type: "list" })}
+                  onBack={() => {
+                    lastSyncedSearchKey.current = null;
+                    setView({ type: "list" });
+                    clearHomeSearch(navigate);
+                  }}
                   onIssueUpdated={refreshIssues}
                 />
               </Panel>

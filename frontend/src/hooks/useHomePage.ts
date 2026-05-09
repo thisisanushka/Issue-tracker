@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useShallow } from "zustand/shallow";
 import type { AnalyticsResponse } from "../api/analytics";
 import { postProjectAnalytics } from "../api/analytics";
@@ -15,6 +15,12 @@ export type IssueFilters = {
   epicId: string;
   sortDate: "asc" | "desc" | "";
 };
+
+function createdAtToMs(createdAt: string | null): number {
+  if (!createdAt) return 0;
+  const ts = Date.parse(createdAt);
+  return Number.isNaN(ts) ? 0 : ts;
+}
 
 const EMPTY_FILTERS: IssueFilters = {
   status: "",
@@ -116,11 +122,14 @@ export function useHomePage() {
     };
   }, [selectedProjectId]);
 
-  const selectProject = (projectId: string) => {
-    setSelectedProjectId(projectId);
-    setCurrentProject(projectId);
-    setFilters(EMPTY_FILTERS);
-  };
+  const selectProject = useCallback(
+    (projectId: string) => {
+      setSelectedProjectId(projectId);
+      setCurrentProject(projectId);
+      setFilters(EMPTY_FILTERS);
+    },
+    [setCurrentProject],
+  );
 
   const setFilter = (key: keyof IssueFilters, value: string) => {
     setFilters((prev) => ({ ...prev, [key]: value }));
@@ -155,14 +164,18 @@ export function useHomePage() {
       if (filters.epicId && issue.parent_id !== filters.epicId) return false;
       return true;
     });
+
+    const compareByCreatedAt = (a: IssueDetail, b: IssueDetail) => {
+      const diff = createdAtToMs(a.created_at) - createdAtToMs(b.created_at);
+      // Keep ordering deterministic when timestamps are identical.
+      if (diff !== 0) return diff;
+      return a.issue_id.localeCompare(b.issue_id);
+    };
+
     if (filters.sortDate === "asc") {
-      result = [...result].sort(
-        (a, b) => new Date(a.created_at ?? 0).getTime() - new Date(b.created_at ?? 0).getTime(),
-      );
+      result = [...result].sort(compareByCreatedAt);
     } else if (filters.sortDate === "desc") {
-      result = [...result].sort(
-        (a, b) => new Date(b.created_at ?? 0).getTime() - new Date(a.created_at ?? 0).getTime(),
-      );
+      result = [...result].sort((a, b) => compareByCreatedAt(b, a));
     }
     return result;
   }, [issues, filters]);

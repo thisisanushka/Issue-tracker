@@ -1,6 +1,7 @@
 ﻿import { useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useShallow } from "zustand/shallow";
+import { resolveIssueProjectLocation } from "../../api/issue";
 import {
   fetchLatestNotifications,
   formatNotificationEvent,
@@ -15,9 +16,34 @@ import { AppLogo } from "../AppLogo";
 
 type HomeNavbarProps = {
   onProfileClick: () => void;
+  /** Select this project on the home dashboard (issue list for that project). */
+  onOpenProject?: (projectId: string) => void;
+  /** Open split view: list + issue detail for this project/issue. */
+  onOpenIssue?: (projectId: string, issueId: string) => void;
 };
 
-export function HomeNavbar({ onProfileClick }: Readonly<HomeNavbarProps>) {
+function normalizeIssueKey(issueKey: string): string {
+  let normalized = issueKey.trim();
+  for (const dash of ["\u2011", "\u2010", "\u2212"]) {
+    normalized = normalized.replaceAll(dash, "-");
+  }
+  return normalized;
+}
+
+function deriveProjectIdFromIssueKey(issueKey: string): string {
+  const normalized = normalizeIssueKey(issueKey);
+  const lastDash = normalized.lastIndexOf("-");
+  if (lastDash <= 0) return "";
+  const suffix = normalized.slice(lastDash + 1);
+  if (!/^\d+$/.test(suffix)) return "";
+  return normalized.slice(0, lastDash);
+}
+
+export function HomeNavbar({
+  onProfileClick,
+  onOpenProject,
+  onOpenIssue,
+}: Readonly<HomeNavbarProps>) {
   const navigate = useNavigate();
   const { user, logout } = useAuthStore(useShallow((s) => ({ user: s.user, logout: s.logout })));
 
@@ -32,7 +58,20 @@ export function HomeNavbar({ onProfileClick }: Readonly<HomeNavbarProps>) {
   const searchRef = useRef<HTMLDivElement>(null);
   const initials = user?.username ? user.username.slice(0, 2).toUpperCase() : "??";
 
-  const filteredResults = mineOnly ? results.filter((r) => r.id in projects) : results;
+  const filteredResults = mineOnly
+    ? results.filter((r) => {
+        if (r.type === "project") return r.id in projects;
+        if (r.type === "issue") {
+          if (!r.project_id) return true;
+          return r.project_id in projects;
+        }
+        return false;
+      })
+    : results;
+
+  const [resolvingSearchIssueId, setResolvingSearchIssueId] = useState<string | null>(null);
+  /** Avoid duplicate concurrent `/project/issue/.../location` calls (Strict Mode / rapid clicks). */
+  const searchResolveInFlight = useRef<Set<string>>(new Set());
 
   useEffect(() => {
     if (!notifOpen) {
@@ -88,8 +127,16 @@ export function HomeNavbar({ onProfileClick }: Readonly<HomeNavbarProps>) {
 
   function handleNotificationNavigate(n: NotificationItem) {
     setNotifOpen(false);
+    if (n.project_id && n.issue_id && onOpenIssue) {
+      onOpenIssue(n.project_id, n.issue_id);
+      return;
+    }
+    if (n.project_id && onOpenProject) {
+      onOpenProject(n.project_id);
+      return;
+    }
     if (n.project_id) {
-      navigate(`/projects/${encodeURIComponent(n.project_id)}`);
+      navigate(`/home?project=${encodeURIComponent(n.project_id)}`, { replace: true });
     }
   }
 
@@ -167,17 +214,65 @@ export function HomeNavbar({ onProfileClick }: Readonly<HomeNavbarProps>) {
                   {!loading &&
                     filteredResults.map((result) => (
                       <button
-                        key={result.id}
+                        key={`${result.type ?? "item"}-${result.id}`}
                         type="button"
+                        disabled={
+                          result.type === "issue" &&
+                          resolvingSearchIssueId === normalizeIssueKey(result.id)
+                        }
                         onClick={() => {
-                          handleClear();
                           if (result.type === "project") {
-                            navigate(`/projects/${result.id}`);
-                          } else {
-                            navigate("/home");
+                            handleClear();
+                            if (onOpenProject) {
+                              onOpenProject(result.id);
+                            } else {
+                              navigate(`/home?project=${encodeURIComponent(result.id)}`, {
+                                replace: true,
+                              });
+                            }
+                            return;
                           }
+                          if (result.type !== "issue" || !result.id) {
+                            handleClear();
+                            navigate("/home", { replace: true });
+                            return;
+                          }
+
+                          void (async () => {
+                            const issueKey = normalizeIssueKey(result.id);
+                            if (searchResolveInFlight.current.has(issueKey)) {
+                              return;
+                            }
+
+                            let projectId = result.project_id?.trim() ?? "";
+                            let openedIssueId = issueKey;
+                            if (!projectId) {
+                              searchResolveInFlight.current.add(issueKey);
+                              setResolvingSearchIssueId(issueKey);
+                              try {
+                                const loc = await resolveIssueProjectLocation(issueKey);
+                                projectId = loc.project_id.trim();
+                                openedIssueId = normalizeIssueKey(loc.issue_id);
+                              } catch {
+                                projectId = deriveProjectIdFromIssueKey(issueKey);
+                              } finally {
+                                searchResolveInFlight.current.delete(issueKey);
+                                setResolvingSearchIssueId(null);
+                              }
+                            }
+                            if (!projectId) return;
+                            handleClear();
+                            if (onOpenIssue) {
+                              onOpenIssue(projectId, openedIssueId);
+                            } else {
+                              navigate(
+                                `/home?project=${encodeURIComponent(projectId)}&issue=${encodeURIComponent(openedIssueId)}`,
+                                { replace: true },
+                              );
+                            }
+                          })();
                         }}
-                        className="flex w-full items-start gap-3 px-4 py-2.5 text-left transition-colors hover:bg-zinc-50 dark:hover:bg-zinc-800"
+                        className="flex w-full items-start gap-3 px-4 py-2.5 text-left transition-colors hover:bg-zinc-50 disabled:cursor-wait disabled:opacity-60 dark:hover:bg-zinc-800"
                       >
                         <span
                           className={`mt-0.5 shrink-0 rounded px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide ${

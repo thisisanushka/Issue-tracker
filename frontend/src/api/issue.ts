@@ -6,6 +6,16 @@ import type {
   UpdateIssueRequest,
 } from "../types/issue";
 
+/** GET /project/issue/{issue_id}/location — parent project for global issue key */
+export async function resolveIssueProjectLocation(
+  issueId: string,
+): Promise<{ project_id: string; issue_id: string }> {
+  const { data } = await projectApi.get<{ project_id: string; issue_id: string }>(
+    `/project/issue/${encodeURIComponent(issueId)}/location`,
+  );
+  return data;
+}
+
 /** GET /projects/{project_id}/issues */
 export async function listIssues(projectId: string): Promise<IssueDetail[]> {
   const { data } = await projectApi.get<IssueDetail[]>(
