@@ -91,6 +91,8 @@ services:
       CORS_ORIGINS: https://issue-tracker.app
       FRONTEND_SUCCESS_REDIRECT_URL: https://issue-tracker.app/auth/success
       FRONTEND_ERROR_REDIRECT_URL: https://issue-tracker.app/auth/error
+      FRONTEND_RESET_PASSWORD_URL: https://issue-tracker.app/reset-password
+      KAFKA_BROKER: kafka:9092
     ports:
       - "8003:8003"
     volumes:
@@ -100,6 +102,8 @@ services:
         condition: service_healthy
       redis_store:
         condition: service_started
+      kafka:
+        condition: service_healthy
 
   project_service:
     image: 723920043618.dkr.ecr.ap-south-1.amazonaws.com/project-service:${IMAGE_TAG:-latest}

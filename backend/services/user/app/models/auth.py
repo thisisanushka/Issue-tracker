@@ -4,7 +4,7 @@ from dataclasses import dataclass
 from datetime import datetime
 from typing import TYPE_CHECKING
 
-from pydantic import BaseModel, EmailStr
+from pydantic import BaseModel, EmailStr, Field
 
 if TYPE_CHECKING:
     from app.db.schemas.user import User
@@ -78,3 +78,16 @@ class UserResponse(BaseModel):
     id: str
     email: str
     username: str
+
+
+class ForgotPasswordRequest(BaseModel):
+    """Request body for initiating a password reset flow."""
+
+    email: EmailStr
+
+
+class ResetPasswordRequest(BaseModel):
+    """Request body for completing a password reset."""
+
+    token: str
+    new_password: str = Field(min_length=8)

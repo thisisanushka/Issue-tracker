@@ -5,6 +5,7 @@ import { Button } from "../components/Button";
 import { FormError } from "../components/FormError";
 import { InputField } from "../components/InputField";
 import { useAuth } from "../hooks/useAuth";
+import { useSessionBootstrap } from "../hooks/useSessionBootstrap";
 import { parseRegisterApiErrors } from "../utils/registerApiErrors";
 import {
   isNonEmptyUsername,
@@ -15,8 +16,17 @@ import {
   USERNAME_MIN_LENGTH,
 } from "../utils/validation";
 
+function hasAuthCookies(): boolean {
+  if (typeof document === "undefined") {
+    return false;
+  }
+  const cookie = document.cookie;
+  return cookie.includes("access_token=") || cookie.includes("refresh_token=");
+}
+
 export function Register() {
   const navigate = useNavigate();
+  const { bootstrapping } = useSessionBootstrap({ enabled: hasAuthCookies() });
   const { register, loading, clearError } = useAuth();
   const [email, setEmail] = useState("");
   const [username, setUsername] = useState("");
@@ -67,6 +77,22 @@ export function Register() {
   function clearApiHints() {
     clearError();
     setApiFormError(null);
+  }
+
+  if (bootstrapping) {
+    return (
+      <div
+        className="flex min-h-[60vh] flex-col items-center justify-center gap-4"
+        role="status"
+        aria-live="polite"
+      >
+        <span className="sr-only">Checking session</span>
+        <div
+          className="size-10 animate-spin rounded-full border-2 border-sky-600 border-t-transparent dark:border-sky-400"
+          aria-hidden
+        />
+      </div>
+    );
   }
 
   return (

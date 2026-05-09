@@ -32,6 +32,7 @@ class Settings(BaseSettings):
     KAFKA_EVENT_NOTIFICATION_ISSUE_STATUS: str = "issue.status_changed"
     KAFKA_EVENT_NOTIFICATION_ISSUE_PRIORITY: str = "issue.priority_changed"
     KAFKA_EVENT_NOTIFICATION_COMMENT_MENTION: str = "comment.user_mentioned"
+    KAFKA_EVENT_AUTH_PASSWORD_RESET: str = "auth.password_reset_requested"
 
     # SMTP Configuration
     SMTP_HOST: str = "localhost"

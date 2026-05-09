@@ -26,6 +26,7 @@ def main() -> int:
     steps: tuple[tuple[Path, Path], ...] = (
         (_SCRIPTS / "seed_users.py", _USER_SVC),
         (_SCRIPTS / "seed_projects.py", _PROJECT_SVC),
+        (_SCRIPTS / "seed_search.py", _PROJECT_SVC),
     )
     for script, svc_root in steps:
         env = os.environ.copy()

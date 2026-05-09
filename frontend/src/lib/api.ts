@@ -29,6 +29,8 @@ const EXCLUDED_REFRESH_PATHS = new Set([
   "/auth/signup",
   "/auth/logout",
   "/auth/refresh",
+  "/auth/forgot-password",
+  "/auth/reset-password",
 ]);
 
 /** Single-flight refresh: all concurrent 401s await the same refresh call. */
@@ -192,7 +194,10 @@ api.interceptors.response.use(
     } catch {
       const { useAuthStore } = await import("../store/authStore");
       useAuthStore.getState().clearAuth();
-      window.location.assign("/login");
+      const path = window.location.pathname;
+      if (path !== "/login" && path !== "/register") {
+        window.location.assign("/login");
+      }
       return Promise.reject(toApiError(ax));
     }
 

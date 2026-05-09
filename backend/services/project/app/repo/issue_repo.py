@@ -3,13 +3,24 @@ Database operations for issues.
 """
 
 from datetime import UTC, datetime
+from uuid import UUID
 
 from app.db.schemas.comment import Comment
 from app.db.schemas.issue import Issue, IssueLabel
-from app.db.schemas.project import Project
+from app.db.schemas.project import Project, ProjectMember
 from sqlalchemy import String as SAString
-from sqlalchemy import cast, select, update
+from sqlalchemy import cast, func, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
+
+
+def normalize_issue_key(issue_id: str) -> str:
+    """Strip and normalize hyphens (Meilisearch / browsers may use Unicode dashes)."""
+    if not issue_id:
+        return ""
+    s = issue_id.strip()
+    for ch in ("\u2011", "\u2010", "\u2212"):  # NB hyphen, hyphen, minus sign
+        s = s.replace(ch, "-")
+    return s
 
 
 async def get_project_by_id(db: AsyncSession, project_id: str) -> Project | None:
@@ -37,6 +48,59 @@ async def get_issue_by_id(
         )
     )
     return result.scalar_one_or_none()
+
+
+async def get_issue_project_id_by_issue_key(
+    db: AsyncSession,
+    issue_id: str,
+) -> str | None:
+    """Return parent project_id for an issue key (issue_id is unique)."""
+    key = normalize_issue_key(issue_id)
+    if not key:
+        return None
+    result = await db.execute(select(Issue.project_id).where(Issue.issue_id == key))
+    found = result.scalar_one_or_none()
+    if found is not None:
+        return found
+    # Meilisearch / URLs sometimes drift on casing
+    result = await db.execute(
+        select(Issue.project_id)
+        .where(func.lower(Issue.issue_id) == func.lower(key))
+        .limit(1)
+    )
+    return result.scalar_one_or_none()
+
+
+async def get_issue_project_id_for_member(
+    db: AsyncSession,
+    issue_id: str,
+    user_id: UUID,
+) -> str | None:
+    """Like global lookup, but only if the user is a member of the issue's project."""
+    key = normalize_issue_key(issue_id)
+    if not key:
+        return None
+    stmt = (
+        select(Issue.project_id)
+        .join(ProjectMember, ProjectMember.project_id == Issue.project_id)
+        .where(Issue.issue_id == key, ProjectMember.user_id == user_id)
+        .limit(1)
+    )
+    r = await db.execute(stmt)
+    found = r.scalar_one_or_none()
+    if found is not None:
+        return found
+    stmt_ci = (
+        select(Issue.project_id)
+        .join(ProjectMember, ProjectMember.project_id == Issue.project_id)
+        .where(
+            func.lower(Issue.issue_id) == func.lower(key),
+            ProjectMember.user_id == user_id,
+        )
+        .limit(1)
+    )
+    r = await db.execute(stmt_ci)
+    return r.scalar_one_or_none()
 
 
 async def get_comments_for_issue(

@@ -5,14 +5,22 @@ from typing import Annotated, Any
 from app.core.config import settings
 from app.core.security import build_jwks
 from app.db.conn import get_db
-from app.models.auth import SignInRequest, SignUpRequest, UserResponse
+from app.models.auth import (
+    ForgotPasswordRequest,
+    ResetPasswordRequest,
+    SignInRequest,
+    SignUpRequest,
+    UserResponse,
+)
 from app.service.auth_service import (
     authenticate_google_callback,
     build_user_response,
     clear_auth_cookies,
+    complete_password_reset,
     error_redirect_url,
     prepare_google_login,
     refresh_user_session,
+    request_password_reset,
     revoke_refresh_token_from_cookie,
     set_auth_cookies,
     signin_user,
@@ -169,3 +177,38 @@ async def signin(body: SignInRequest, response: Response, db: DbSession):
     )
 
     return build_user_response(auth_result.user)
+
+
+@router.post("/forgot-password", status_code=status.HTTP_200_OK)
+async def forgot_password(
+    body: ForgotPasswordRequest,
+    db: DbSession,
+) -> JSONResponse:
+    """Accept email and send password reset link if account exists."""
+    await request_password_reset(
+        db,
+        email=body.email,
+    )
+
+    return JSONResponse(
+        {
+            "message": (
+                "If an account with that email exists, a reset link has been sent."
+            )
+        }
+    )
+
+
+@router.post("/reset-password", status_code=status.HTTP_200_OK)
+async def reset_password(
+    body: ResetPasswordRequest,
+    db: DbSession,
+) -> JSONResponse:
+    """Validate reset token and update password."""
+    await complete_password_reset(
+        db,
+        token=body.token,
+        new_password=body.new_password,
+    )
+
+    return JSONResponse({"message": "Password has been reset successfully."})

@@ -10,6 +10,7 @@ type LeftPanelProps = {
   selectedProjectId: string | null;
   onSelectProject: (id: string) => void;
   loadingProjects: boolean;
+  canAddMembers: boolean;
 };
 
 export function LeftPanel({
@@ -17,6 +18,7 @@ export function LeftPanel({
   selectedProjectId,
   onSelectProject,
   loadingProjects,
+  canAddMembers,
 }: Readonly<LeftPanelProps>) {
   const navigate = useNavigate();
 
@@ -49,7 +51,7 @@ export function LeftPanel({
   }
 
   async function handleAddMember(user: UserSearchResult) {
-    if (!selectedProjectId) return;
+    if (!selectedProjectId || !canAddMembers) return;
     setAddingId(user.id);
     setAddError(null);
     setAddSuccess(null);
@@ -77,7 +79,7 @@ export function LeftPanel({
   }
 
   return (
-    <aside className="flex w-60 shrink-0 flex-col border-r border-zinc-200 bg-zinc-50 dark:border-zinc-800 dark:bg-zinc-900">
+    <aside className="flex h-full w-full flex-col bg-zinc-50 dark:bg-zinc-900 overflow-hidden">
       {/* Projects header */}
       <div className="flex items-center justify-between px-4 py-3 text-xs font-semibold uppercase tracking-wider text-zinc-500 dark:text-zinc-400">
         <span>Projects</span>
@@ -192,7 +194,7 @@ export function LeftPanel({
           </svg>
           New Issue
         </button>
-        {selectedProjectId && (
+        {selectedProjectId && canAddMembers && (
           <button
             type="button"
             onClick={() => setModalOpen(true)}

@@ -1,6 +1,7 @@
 ﻿import { useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useShallow } from "zustand/shallow";
+import { resolveIssueProjectLocation } from "../../api/issue";
 import {
   fetchLatestNotifications,
   formatNotificationEvent,
@@ -10,13 +11,39 @@ import {
 import { useSearch } from "../../hooks/useSearch";
 import { getBrandWordmark } from "../../lib/env";
 import { useAuthStore } from "../../store/authStore";
+import { useProjectStore } from "../../store/projectStore";
 import { AppLogo } from "../AppLogo";
 
 type HomeNavbarProps = {
   onProfileClick: () => void;
+  /** Select this project on the home dashboard (issue list for that project). */
+  onOpenProject?: (projectId: string) => void;
+  /** Open split view: list + issue detail for this project/issue. */
+  onOpenIssue?: (projectId: string, issueId: string) => void;
 };
 
-export function HomeNavbar({ onProfileClick }: Readonly<HomeNavbarProps>) {
+function normalizeIssueKey(issueKey: string): string {
+  let normalized = issueKey.trim();
+  for (const dash of ["\u2011", "\u2010", "\u2212"]) {
+    normalized = normalized.replaceAll(dash, "-");
+  }
+  return normalized;
+}
+
+function deriveProjectIdFromIssueKey(issueKey: string): string {
+  const normalized = normalizeIssueKey(issueKey);
+  const lastDash = normalized.lastIndexOf("-");
+  if (lastDash <= 0) return "";
+  const suffix = normalized.slice(lastDash + 1);
+  if (!/^\d+$/.test(suffix)) return "";
+  return normalized.slice(0, lastDash);
+}
+
+export function HomeNavbar({
+  onProfileClick,
+  onOpenProject,
+  onOpenIssue,
+}: Readonly<HomeNavbarProps>) {
   const navigate = useNavigate();
   const { user, logout } = useAuthStore(useShallow((s) => ({ user: s.user, logout: s.logout })));
 
@@ -26,8 +53,25 @@ export function HomeNavbar({ onProfileClick }: Readonly<HomeNavbarProps>) {
   const [notifications, setNotifications] = useState<NotificationItem[]>([]);
   const [notifError, setNotifError] = useState<string | null>(null);
   const { query, setQuery, results, loading, clear } = useSearch();
+  const [mineOnly, setMineOnly] = useState(false);
+  const projects = useProjectStore((s) => s.projects);
   const searchRef = useRef<HTMLDivElement>(null);
   const initials = user?.username ? user.username.slice(0, 2).toUpperCase() : "??";
+
+  const filteredResults = mineOnly
+    ? results.filter((r) => {
+        if (r.type === "project") return r.id in projects;
+        if (r.type === "issue") {
+          if (!r.project_id) return false;
+          return r.project_id in projects;
+        }
+        return false;
+      })
+    : results;
+
+  const [resolvingSearchIssueId, setResolvingSearchIssueId] = useState<string | null>(null);
+  /** Avoid duplicate concurrent `/project/issue/.../location` calls (Strict Mode / rapid clicks). */
+  const searchResolveInFlight = useRef<Set<string>>(new Set());
 
   useEffect(() => {
     if (!notifOpen) {
@@ -76,10 +120,23 @@ export function HomeNavbar({ onProfileClick }: Readonly<HomeNavbarProps>) {
     setNotifOpen((o) => !o);
   }
 
+  function handleClear() {
+    clear();
+    setMineOnly(false);
+  }
+
   function handleNotificationNavigate(n: NotificationItem) {
     setNotifOpen(false);
+    if (n.project_id && n.issue_id && onOpenIssue) {
+      onOpenIssue(n.project_id, n.issue_id);
+      return;
+    }
+    if (n.project_id && onOpenProject) {
+      onOpenProject(n.project_id);
+      return;
+    }
     if (n.project_id) {
-      navigate(`/projects/${encodeURIComponent(n.project_id)}`);
+      navigate(`/home?project=${encodeURIComponent(n.project_id)}`, { replace: true });
     }
   }
 
@@ -114,10 +171,21 @@ export function HomeNavbar({ onProfileClick }: Readonly<HomeNavbarProps>) {
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             onKeyDown={(e) => {
-              if (e.key === "Escape") clear();
+              if (e.key === "Escape") handleClear();
             }}
-            className="w-full rounded-md border border-zinc-200 bg-zinc-50 py-1.5 pl-8 pr-3 text-sm text-zinc-700 placeholder-zinc-400 outline-none transition focus:border-sky-400 focus:ring-1 focus:ring-sky-400 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-300 dark:placeholder-zinc-600"
+            className="w-full rounded-md border border-zinc-200 bg-zinc-50 py-1.5 pl-8 pr-14 text-sm text-zinc-700 placeholder-zinc-400 outline-none transition focus:border-sky-400 focus:ring-1 focus:ring-sky-400 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-300 dark:placeholder-zinc-600"
           />
+          <button
+            type="button"
+            onClick={() => setMineOnly((v) => !v)}
+            className={`absolute right-2 top-1/2 -translate-y-1/2 rounded-full px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide transition-colors ${
+              mineOnly
+                ? "bg-sky-100 text-sky-700 dark:bg-sky-900/40 dark:text-sky-300"
+                : "bg-zinc-100 text-zinc-400 hover:bg-zinc-200 dark:bg-zinc-800 dark:text-zinc-500 dark:hover:bg-zinc-700"
+            }`}
+          >
+            Mine
+          </button>
 
           {/* Results dropdown */}
           {query.trim() && (
@@ -125,52 +193,109 @@ export function HomeNavbar({ onProfileClick }: Readonly<HomeNavbarProps>) {
               <button
                 type="button"
                 className="fixed inset-0 z-10 cursor-default border-0 bg-transparent p-0"
-                onClick={clear}
+                onClick={handleClear}
                 aria-label="Close search"
               />
-              <div className="absolute left-0 z-20 mt-1 w-80 rounded-xl border border-zinc-200 bg-white py-1 shadow-lg dark:border-zinc-700 dark:bg-zinc-900">
+              <div className="absolute left-0 z-20 mt-1 w-80 rounded-xl border border-zinc-200 bg-white shadow-lg dark:border-zinc-700 dark:bg-zinc-900">
+                {mineOnly && (
+                  <div className="border-b border-zinc-100 px-3 py-1.5 dark:border-zinc-800">
+                    <span className="text-[10px] font-medium text-sky-600 dark:text-sky-400">
+                      Showing your projects only
+                    </span>
+                  </div>
+                )}
                 {loading && (
                   <p className="px-4 py-3 text-xs text-zinc-500 dark:text-zinc-400">Searching…</p>
                 )}
-                {!loading && results.length === 0 && (
+                {!loading && filteredResults.length === 0 && (
                   <p className="px-4 py-3 text-xs text-zinc-500 dark:text-zinc-400">No results</p>
                 )}
-                {!loading &&
-                  results.map((result) => (
-                    <button
-                      key={result.id}
-                      type="button"
-                      onClick={() => {
-                        clear();
-                        if (result.type === "project") {
-                          navigate(`/projects/${result.id}`);
-                        } else {
-                          navigate("/home");
+                <div className="max-h-[22rem] overflow-y-auto py-1">
+                  {!loading &&
+                    filteredResults.map((result) => (
+                      <button
+                        key={`${result.type ?? "item"}-${result.id}`}
+                        type="button"
+                        disabled={
+                          result.type === "issue" &&
+                          resolvingSearchIssueId === normalizeIssueKey(result.id)
                         }
-                      }}
-                      className="flex w-full items-start gap-3 px-4 py-2.5 text-left transition-colors hover:bg-zinc-50 dark:hover:bg-zinc-800"
-                    >
-                      <span
-                        className={`mt-0.5 shrink-0 rounded px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide ${
-                          result.type === "project"
-                            ? "bg-sky-100 text-sky-700 dark:bg-sky-900/40 dark:text-sky-300"
-                            : "bg-amber-100 text-amber-700 dark:bg-amber-900/40 dark:text-amber-300"
-                        }`}
+                        onClick={() => {
+                          if (result.type === "project") {
+                            handleClear();
+                            if (onOpenProject) {
+                              onOpenProject(result.id);
+                            } else {
+                              navigate(`/home?project=${encodeURIComponent(result.id)}`, {
+                                replace: true,
+                              });
+                            }
+                            return;
+                          }
+                          if (result.type !== "issue" || !result.id) {
+                            handleClear();
+                            navigate("/home", { replace: true });
+                            return;
+                          }
+
+                          void (async () => {
+                            const issueKey = normalizeIssueKey(result.id);
+                            if (searchResolveInFlight.current.has(issueKey)) {
+                              return;
+                            }
+
+                            let projectId = result.project_id?.trim() ?? "";
+                            let openedIssueId = issueKey;
+                            if (!projectId) {
+                              searchResolveInFlight.current.add(issueKey);
+                              setResolvingSearchIssueId(issueKey);
+                              try {
+                                const loc = await resolveIssueProjectLocation(issueKey);
+                                projectId = loc.project_id.trim();
+                                openedIssueId = normalizeIssueKey(loc.issue_id);
+                              } catch {
+                                projectId = deriveProjectIdFromIssueKey(issueKey);
+                              } finally {
+                                searchResolveInFlight.current.delete(issueKey);
+                                setResolvingSearchIssueId(null);
+                              }
+                            }
+                            if (!projectId) return;
+                            handleClear();
+                            if (onOpenIssue) {
+                              onOpenIssue(projectId, openedIssueId);
+                            } else {
+                              navigate(
+                                `/home?project=${encodeURIComponent(projectId)}&issue=${encodeURIComponent(openedIssueId)}`,
+                                { replace: true },
+                              );
+                            }
+                          })();
+                        }}
+                        className="flex w-full items-start gap-3 px-4 py-2.5 text-left transition-colors hover:bg-zinc-50 disabled:cursor-wait disabled:opacity-60 dark:hover:bg-zinc-800"
                       >
-                        {result.type ?? "item"}
-                      </span>
-                      <div className="min-w-0">
-                        <p className="truncate text-sm font-medium text-zinc-800 dark:text-zinc-100">
-                          {result.title ?? result.id}
-                        </p>
-                        {result.description && (
-                          <p className="truncate text-xs text-zinc-500 dark:text-zinc-400">
-                            {result.description}
+                        <span
+                          className={`mt-0.5 shrink-0 rounded px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide ${
+                            result.type === "project"
+                              ? "bg-sky-100 text-sky-700 dark:bg-sky-900/40 dark:text-sky-300"
+                              : "bg-amber-100 text-amber-700 dark:bg-amber-900/40 dark:text-amber-300"
+                          }`}
+                        >
+                          {result.type ?? "item"}
+                        </span>
+                        <div className="min-w-0">
+                          <p className="truncate text-sm font-medium text-zinc-800 dark:text-zinc-100">
+                            {result.title ?? result.id}
                           </p>
-                        )}
-                      </div>
-                    </button>
-                  ))}
+                          {result.description && (
+                            <p className="truncate text-xs text-zinc-500 dark:text-zinc-400">
+                              {result.description}
+                            </p>
+                          )}
+                        </div>
+                      </button>
+                    ))}
+                </div>
               </div>
             </>
           )}

@@ -18,6 +18,18 @@ const TYPE_CHIP = "bg-sky-100 text-sky-700 dark:bg-sky-900/40 dark:text-sky-300"
 const LABEL_CHIP = "bg-violet-100 text-violet-700 dark:bg-violet-900/40 dark:text-violet-300";
 const CHIP_BASE = "inline-flex items-center rounded-full px-2 py-0.5 text-[11px] font-semibold";
 
+function formatSortCheckTime(iso: string | null): string {
+  if (!iso) return "--:--:--";
+  const ts = Date.parse(iso);
+  if (Number.isNaN(ts)) return "--:--:--";
+  return new Date(ts).toLocaleTimeString(undefined, {
+    hour: "2-digit",
+    minute: "2-digit",
+    second: "2-digit",
+    hour12: false,
+  });
+}
+
 export function IssueListItem({ issue, onClick }: Readonly<IssueListItemProps>) {
   return (
     <button
@@ -63,11 +75,16 @@ export function IssueListItem({ issue, onClick }: Readonly<IssueListItemProps>) 
       </div>
 
       {/* Assignee */}
-      {issue.assignee_name && (
-        <span className="mt-0.5 shrink-0 text-xs text-zinc-400 dark:text-zinc-600">
-          {issue.assignee_name}
+      <div className="mt-0.5 shrink-0 text-right">
+        {issue.assignee_name && (
+          <span className="block text-xs text-zinc-400 dark:text-zinc-600">
+            {issue.assignee_name}
+          </span>
+        )}
+        <span className="block font-mono text-[10px] text-zinc-400 dark:text-zinc-600">
+          {formatSortCheckTime(issue.created_at)}
         </span>
-      )}
+      </div>
     </button>
   );
 }

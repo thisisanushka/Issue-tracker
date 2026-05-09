@@ -25,6 +25,12 @@ from app.core.security import (
 )
 from app.db.schemas.user import User
 from app.models.auth import AuthResult, GoogleLoginContext, SessionTokens, UserResponse
+from app.repo.password_reset_repo import (
+    delete_reset_token,
+    generate_reset_token,
+    get_reset_token,
+    save_reset_token,
+)
 from app.repo.redis_token_repo import (
     delete_refresh_token,
     get_refresh_token,
@@ -37,6 +43,7 @@ from app.repo.user_repo import (
     get_user_by_username,
     update_google_profile,
 )
+from app.service.notification_events import publish_notification
 from fastapi import HTTPException, status
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -359,3 +366,83 @@ def error_redirect_url(message: str) -> str:
     """Build error redirect URL."""
     query = urlencode({"error": message})
     return f"{settings.FRONTEND_ERROR_REDIRECT_URL}?{query}"
+
+
+# ========================
+# PASSWORD RESET
+# ========================
+
+
+async def request_password_reset(
+    db: AsyncSession,
+    *,
+    email: str,
+) -> None:
+    """Initiate a password reset email flow."""
+    user = await get_user_by_email(
+        db,
+        email.lower(),
+    )
+
+    if user is None:
+        return
+
+    token = generate_reset_token()
+
+    ttl = timedelta(minutes=settings.PASSWORD_RESET_TOKEN_EXPIRE_MINUTES)
+
+    await save_reset_token(
+        token=token,
+        user_id=str(user.id),
+        email=user.email,
+        ttl=ttl,
+    )
+
+    reset_url = f"{settings.FRONTEND_RESET_PASSWORD_URL}?token={token}"
+
+    await publish_notification(
+        settings.KAFKA_EVENT_AUTH_PASSWORD_RESET,
+        {
+            "recipient": {
+                "user_id": str(user.id),
+                "username": user.username,
+                "email": user.email,
+            },
+            "reset_url": reset_url,
+            "expires_in_minutes": settings.PASSWORD_RESET_TOKEN_EXPIRE_MINUTES,
+        },
+    )
+
+
+async def complete_password_reset(
+    db: AsyncSession,
+    *,
+    token: str,
+    new_password: str,
+) -> None:
+    """Validate token and update password."""
+    stored = await get_reset_token(token)
+
+    if stored is None:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Reset token is invalid or has expired",
+        )
+
+    user = await get_user_by_email(
+        db,
+        stored["email"],
+    )
+
+    if user is None:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Reset token is invalid or has expired",
+        )
+
+    await delete_reset_token(token)
+
+    user.password = hash_password(new_password)
+
+    await db.flush()
+    await db.commit()
