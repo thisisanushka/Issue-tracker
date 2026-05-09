@@ -76,9 +76,7 @@ services:
       start_period: 30s
 
   user_service:
-    build:
-      context: ../backend/services/user
-      dockerfile: Dockerfile
+    image: 723920043618.dkr.ecr.ap-south-1.amazonaws.com/user-service:${IMAGE_TAG:-latest}
     container_name: user_service
     env_file:
       - ../backend/services/user/.env
@@ -87,7 +85,7 @@ services:
       DB_PORT: 5432
       DB_NAME: user_db
       DB_USERNAME: postgres
-      DB_PASSWORD: Minnu2313$
+      DB_PASSWORD: ${RDS_DB_PASSWORD}
       REDIS_HOST: redis_store
       REDIS_PORT: 6379
       CORS_ORIGINS: https://issue-tracker.app
@@ -104,16 +102,14 @@ services:
         condition: service_started
 
   project_service:
-    build:
-      context: ../backend/services/project
-      dockerfile: Dockerfile
+    image: 723920043618.dkr.ecr.ap-south-1.amazonaws.com/project-service:${IMAGE_TAG:-latest}
     container_name: project_service
     environment:
       DB_HOST: postgres.cxqm4qy8isd6.ap-south-1.rds.amazonaws.com
       DB_PORT: 5432
       DB_NAME: project_db
       DB_USERNAME: postgres
-      DB_PASSWORD: Minnu2313$
+      DB_PASSWORD: ${RDS_DB_PASSWORD}
       USER_SERVICE_JWKS_URL: http://user_service:8003/.well-known/jwks.json
       KAFKA_BROKER: kafka:9092
     ports:
@@ -128,9 +124,7 @@ services:
         condition: service_started
 
   search_service:
-    build:
-      context: ../backend/services/search
-      dockerfile: Dockerfile
+    image: 723920043618.dkr.ecr.ap-south-1.amazonaws.com/search-service:${IMAGE_TAG:-latest}
     container_name: search_service
     environment:
       MEILI_HOST: http://search_engine:7700
@@ -149,9 +143,7 @@ services:
         condition: service_healthy
 
   notification_service:
-    build:
-      context: ../backend/services/notification
-      dockerfile: Dockerfile
+    image: 723920043618.dkr.ecr.ap-south-1.amazonaws.com/notification-service:${IMAGE_TAG:-latest}
     container_name: notification_service
     env_file:
       - ../backend/services/notification/.env
@@ -160,7 +152,7 @@ services:
       DB_PORT: 5432
       DB_NAME: notification_db
       DB_USERNAME: postgres
-      DB_PASSWORD: Minnu2313$
+      DB_PASSWORD: ${RDS_DB_PASSWORD}
       USER_SERVICE_JWKS_URL: http://user_service:8003/.well-known/jwks.json
       KAFKA_BROKER: kafka:9092
       KAFKA_TOPIC_NOTIFICATIONS: ${KAFKA_TOPIC_NOTIFICATIONS}

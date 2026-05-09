@@ -1,0 +1,28 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+: "${EC2_HOST:?EC2_HOST is required}"
+: "${EC2_USER:?EC2_USER is required}"
+: "${EC2_APP_DIR:?EC2_APP_DIR is required}"
+: "${RDS_DB_PASSWORD:?RDS_DB_PASSWORD is required}"
+
+IMAGE_TAG="${CI_COMMIT_SHA:-latest}"
+
+mkdir -p ~/.ssh
+chmod 700 ~/.ssh
+
+if [ -n "${SSH_KNOWN_HOSTS:-}" ]; then
+  printf '%s\n' "$SSH_KNOWN_HOSTS" > ~/.ssh/known_hosts
+else
+  ssh-keyscan -H "$EC2_HOST" >> ~/.ssh/known_hosts
+fi
+
+ssh "$EC2_USER@$EC2_HOST" "
+  set -euo pipefail
+  cd '$EC2_APP_DIR/infra'
+  export IMAGE_TAG='$IMAGE_TAG'
+  export RDS_DB_PASSWORD='$RDS_DB_PASSWORD'
+
+  docker compose -f docker-compose.local-services.yml pull user_service project_service notification_service search_service
+  docker compose -f docker-compose.local-services.yml up -d user_service project_service notification_service search_service
+"
