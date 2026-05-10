@@ -1,0 +1,59 @@
+Metadata-Version: 2.4
+Name: user
+Version: 0.1.0
+Summary: Add your description here
+Requires-Python: >=3.12
+Description-Content-Type: text/markdown
+Requires-Dist: asyncpg>=0.31.0
+Requires-Dist: fastapi>=0.136.1
+Requires-Dist: redis[hiredis]>=5.0.0
+Requires-Dist: google-auth>=2.41.1
+Requires-Dist: httpx>=0.28.1
+Requires-Dist: pyjwt[crypto]>=2.10.1
+Requires-Dist: pydantic>=2.13.3
+Requires-Dist: pydantic-settings>=2.9.1
+Requires-Dist: python-dotenv>=1.1.0
+Requires-Dist: requests>=2.32.3
+Requires-Dist: sqlalchemy[asyncio]>=2.0.49
+Requires-Dist: uvicorn>=0.46.0
+Requires-Dist: bcrypt>=5.0.0
+Requires-Dist: email-validator>=2.3.0
+Requires-Dist: loguru>=0.7.3
+Requires-Dist: aiokafka>=0.14.0
+Provides-Extra: test
+Requires-Dist: pytest>=8.3.0; extra == "test"
+Requires-Dist: pytest-asyncio>=0.24.0; extra == "test"
+
+# User Service
+
+## Test Cases
+
+Run all commands from this folder:
+
+```bash
+cd backend/services/user
+```
+
+Install test dependencies:
+
+```bash
+uv sync --all-extras --dev
+```
+
+Run all tests:
+
+```bash
+uv run pytest
+```
+
+Run a single test file:
+
+```bash
+uv run pytest tests/test_<name>.py
+```
+
+Run tests with coverage:
+
+```bash
+uv run pytest --cov=app --cov-report=term-missing
+```

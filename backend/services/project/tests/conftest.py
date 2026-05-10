@@ -6,6 +6,14 @@ from unittest.mock import AsyncMock, MagicMock
 import pytest
 
 
+def pytest_configure(config):
+    """Mock aiokafka.AIOKafkaProducer before any app imports to prevent RuntimeError."""
+    # Inject mocked producer before app imports during test collection
+    import aiokafka
+
+    aiokafka.AIOKafkaProducer = MagicMock()
+
+
 @pytest.fixture
 def fake_db_session() -> AsyncMock:
     """Purpose: isolated async DB session mock for project flows.
