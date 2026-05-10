@@ -1,5 +1,6 @@
 stages:
   - quality
+  - test
   - publish
   - deploy
 
@@ -24,6 +25,35 @@ frontend_biome_quality:
     - pnpm install --frozen-lockfile
   script:
     - pnpm lint
+
+.backend_test_template:
+  stage: test
+  image: python:3.12-slim
+  script:
+    - python --version
+    - pip install --no-cache-dir -e ".[test]"
+    - pytest
+  rules:
+    - if: '$CI_MERGE_REQUEST_TARGET_BRANCH_NAME == "dev"'
+
+test_user_service:
+  extends: .backend_test_template
+  before_script:
+    - cd backend/services/user
+
+test_project_service:
+  extends: .backend_test_template
+  before_script:
+    - cd backend/services/project
+
+backend_test:
+  stage: test
+  image: alpine:3.20
+  needs:
+    - test_user_service
+    - test_project_service
+  script:
+    - echo "All backend tests passed"
 
 .ecr_publish_template:
   stage: publish
@@ -88,6 +118,7 @@ deploy_ec2:
   stage: deploy
   image: alpine:3.20
   needs:
+    - backend_test
     - publish_user_service
     - publish_project_service
     - publish_notification_service
