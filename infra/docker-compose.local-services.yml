@@ -76,24 +76,22 @@ services:
       start_period: 30s
 
   user_service:
-    build:
-      context: ../backend/services/user
-      dockerfile: Dockerfile
+    image: 723920043618.dkr.ecr.ap-south-1.amazonaws.com/user-service:${IMAGE_TAG:-latest}
     container_name: user_service
     env_file:
       - ../backend/services/user/.env
     environment:
-      DB_HOST: postgres_db
+      DB_HOST: postgres.cxqm4qy8isd6.ap-south-1.rds.amazonaws.com
       DB_PORT: 5432
       DB_NAME: user_db
       DB_USERNAME: postgres
-      DB_PASSWORD: postgres
+      DB_PASSWORD: ${RDS_DB_PASSWORD}
       REDIS_HOST: redis_store
       REDIS_PORT: 6379
-      CORS_ORIGINS: http://localhost:5173
-      FRONTEND_SUCCESS_REDIRECT_URL: http://localhost:5173/auth/success
-      FRONTEND_ERROR_REDIRECT_URL: http://localhost:5173/auth/error
-      FRONTEND_RESET_PASSWORD_URL: http://localhost:5173/reset-password
+      CORS_ORIGINS: https://issue-tracker.app
+      FRONTEND_SUCCESS_REDIRECT_URL: https://issue-tracker.app/auth/success
+      FRONTEND_ERROR_REDIRECT_URL: https://issue-tracker.app/auth/error
+      FRONTEND_RESET_PASSWORD_URL: https://issue-tracker.app/reset-password
       KAFKA_BROKER: kafka:9092
     ports:
       - "8003:8003"
@@ -108,16 +106,14 @@ services:
         condition: service_healthy
 
   project_service:
-    build:
-      context: ../backend/services/project
-      dockerfile: Dockerfile
+    image: 723920043618.dkr.ecr.ap-south-1.amazonaws.com/project-service:${IMAGE_TAG:-latest}
     container_name: project_service
     environment:
-      DB_HOST: postgres_db
+      DB_HOST: postgres.cxqm4qy8isd6.ap-south-1.rds.amazonaws.com
       DB_PORT: 5432
       DB_NAME: project_db
       DB_USERNAME: postgres
-      DB_PASSWORD: postgres
+      DB_PASSWORD: ${RDS_DB_PASSWORD}
       USER_SERVICE_JWKS_URL: http://user_service:8003/.well-known/jwks.json
       KAFKA_BROKER: kafka:9092
     ports:
@@ -132,9 +128,7 @@ services:
         condition: service_started
 
   search_service:
-    build:
-      context: ../backend/services/search
-      dockerfile: Dockerfile
+    image: 723920043618.dkr.ecr.ap-south-1.amazonaws.com/search-service:${IMAGE_TAG:-latest}
     container_name: search_service
     environment:
       MEILI_HOST: http://search_engine:7700
@@ -153,18 +147,16 @@ services:
         condition: service_healthy
 
   notification_service:
-    build:
-      context: ../backend/services/notification
-      dockerfile: Dockerfile
+    image: 723920043618.dkr.ecr.ap-south-1.amazonaws.com/notification-service:${IMAGE_TAG:-latest}
     container_name: notification_service
     env_file:
       - ../backend/services/notification/.env
     environment:
-      DB_HOST: postgres_db
+      DB_HOST: postgres.cxqm4qy8isd6.ap-south-1.rds.amazonaws.com
       DB_PORT: 5432
       DB_NAME: notification_db
       DB_USERNAME: postgres
-      DB_PASSWORD: postgres
+      DB_PASSWORD: ${RDS_DB_PASSWORD}
       USER_SERVICE_JWKS_URL: http://user_service:8003/.well-known/jwks.json
       KAFKA_BROKER: kafka:9092
       KAFKA_TOPIC_NOTIFICATIONS: ${KAFKA_TOPIC_NOTIFICATIONS}
@@ -178,7 +170,22 @@ services:
       kafka:
         condition: service_healthy
 
+  caddy:
+    image: 723920043618.dkr.ecr.ap-south-1.amazonaws.com/caddy-frontend:${IMAGE_TAG:-latest}
+    container_name: caddy
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - caddy_data:/data
+      - caddy_config:/config
+    depends_on:
+      - user_service
+    restart: unless-stopped
+
 volumes:
   postgres_vol:
   meili_data:
   kafka_data:
+  caddy_data:
+  caddy_config:

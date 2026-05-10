@@ -1,0 +1,36 @@
+{
+  admin off
+}
+
+issue-tracker.app {
+  log {
+    output stdout
+    format json
+  }
+
+  route {
+    # API routing to backend services (strip service prefix)
+    handle_path /user/* {
+      reverse_proxy user_service:8003
+    }
+
+    handle_path /project/* {
+      reverse_proxy project_service:8002
+    }
+
+    handle_path /notification/* {
+      reverse_proxy notification_service:8001
+    }
+
+    handle_path /search/* {
+      reverse_proxy search_service:8004
+    }
+
+    # Frontend SPA fallback
+    handle {
+      root * /app/frontend/dist
+      try_files {path} /index.html
+      file_server
+    }
+  }
+}
