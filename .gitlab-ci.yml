@@ -29,12 +29,15 @@ frontend_biome_quality:
 .backend_test_template:
   stage: test
   image: python:3.12-slim
+  needs:
+    - backend_ruff_quality
+    - frontend_biome_quality
   script:
     - python --version
     - pip install --no-cache-dir -e ".[test]"
     - pytest
   rules:
-    - if: '$CI_MERGE_REQUEST_TARGET_BRANCH_NAME == "dev"'
+    - if: '$CI_MERGE_REQUEST_TARGET_BRANCH_NAME == "dev" || $CI_COMMIT_BRANCH == "main"'
 
 test_user_service:
   extends: .backend_test_template
@@ -55,7 +58,7 @@ backend_test:
   script:
     - echo "All backend tests passed"
   rules:
-    - if: '$CI_MERGE_REQUEST_TARGET_BRANCH_NAME == "dev"'
+    - if: '$CI_MERGE_REQUEST_TARGET_BRANCH_NAME == "dev" || $CI_COMMIT_BRANCH == "main"'
 
 .ecr_publish_template:
   stage: publish
@@ -83,7 +86,7 @@ backend_test:
     - docker tag "$ECR_REGISTRY/$ECR_REPOSITORY:$CI_COMMIT_SHA" "$ECR_REGISTRY/$ECR_REPOSITORY:latest"
     - docker push "$ECR_REGISTRY/$ECR_REPOSITORY:latest"
   rules:
-    - if: '$CI_COMMIT_BRANCH == "shank_ci/cd" || $CI_COMMIT_BRANCH == "main"'
+    - if: '$CI_COMMIT_BRANCH == "main"'
 
 publish_user_service:
   extends: .ecr_publish_template
@@ -133,4 +136,4 @@ deploy_ec2:
   script:
     - bash infra/scripts/deploy_remote.sh
   rules:
-    - if: '$CI_COMMIT_BRANCH == "shank_ci/cd" || $CI_COMMIT_BRANCH == "main"'
+    - if: '$CI_COMMIT_BRANCH == "main"'
